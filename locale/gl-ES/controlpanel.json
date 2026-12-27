@@ -32,5 +32,7 @@
  "radio.take_out": "Quitar",
  "radio.put_in": "Engadir",
  "radio.now": "Agora: {now}",
- "radio.own": "As miñas emisoras"
+ "radio.own": "As miñas emisoras",
+ "radio.public": "Usar guías de radio públicas",
+ "radio.public_hint": "Para emisoras que engadas do Reino Unido e de Irlanda (Freeview-EPG). O dispositivo descarga a guía, uns 4 MB ao día como moito, cando tes unha emisora así."
 }

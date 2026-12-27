@@ -32,5 +32,7 @@
  "radio.take_out": "Herausnehmen",
  "radio.put_in": "Hinzufügen",
  "radio.now": "Jetzt: {now}",
- "radio.own": "Meine Sender"
+ "radio.own": "Meine Sender",
+ "radio.public": "Öffentliche Radioprogramme verwenden",
+ "radio.public_hint": "Für Sender, die du aus Großbritannien und Irland hinzufügst (Freeview-EPG). Das Gerät holt das Programm selbst, höchstens etwa 4 MB am Tag, wenn du so einen Sender hast."
 }

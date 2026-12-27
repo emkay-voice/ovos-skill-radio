@@ -32,5 +32,7 @@
  "radio.take_out": "Retirer",
  "radio.put_in": "Ajouter",
  "radio.now": "Maintenant : {now}",
- "radio.own": "Mes stations"
+ "radio.own": "Mes stations",
+ "radio.public": "Utiliser des guides radio publics",
+ "radio.public_hint": "Pour les stations que tu ajoutes du Royaume-Uni et d'Irlande (Freeview-EPG). L'appareil télécharge lui-même le guide, environ 4 Mo par jour au plus, quand tu as une telle station."
 }

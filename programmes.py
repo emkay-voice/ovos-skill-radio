@@ -39,7 +39,7 @@ class Kept:
         today = datetime.datetime.fromtimestamp(now, zone).date()
         for day in self._days(provider, start, end, zone) if ask else ():
             kept = have.get(str(day))
-            if kept and now - kept["made"] < (TODAY if day <= today else LATER) and set(wanted) <= set(kept["asked"]):
+            if kept and now - kept["made"] < (TODAY if day <= today and not provider.steady else LATER) and set(wanted) <= set(kept["asked"]):
                 answered = True
                 continue
             if now - self.failed.get((name, day), 0) < AGAIN:

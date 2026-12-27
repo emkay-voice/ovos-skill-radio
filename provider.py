@@ -50,6 +50,8 @@ class RadioProvider:
     days = 1
     #: False: the source doesn't let other web pages read it, so in a browser it isn't tried (there the house lends it)
     browser = True
+    #: True: the source changes once or twice a day, so asking once a day is enough
+    steady = False
 
     def __init__(self, bus=None, settings=None, save=lambda: None):
         self.bus, self.settings, self.save = bus, settings if settings is not None else {}, save

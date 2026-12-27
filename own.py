@@ -43,12 +43,13 @@ def slug(name, taken):
 
 
 def look_up(name, fetch):
-    """[{"name", "url", "more"}] of the catalogue's stations with that name, the most used first."""
+    """[{"name", "url", "more", "country"}] of the catalogue's stations with that name, the most used first."""
     found = []
     for s in json.loads(fetch(CATALOGUE.format(name=quote(name)))):
         url = (s.get("url_resolved") or s.get("url") or "").strip()
         title = " ".join((s.get("name") or "").split())[:80]
         if title and good(url) and url not in [f["url"] for f in found]:
             more = [s.get("countrycode"), s.get("codec"), f"{s['bitrate']} kbit/s" if s.get("bitrate") else ""]
-            found.append({"name": title, "url": url, "more": ", ".join(str(m) for m in more if m)})
+            found.append({"name": title, "url": url, "more": ", ".join(str(m) for m in more if m),
+                          "country": str(s.get("countrycode") or "").upper()[:2]})
     return found

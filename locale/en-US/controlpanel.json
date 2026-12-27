@@ -32,5 +32,7 @@
  "radio.take_out": "Take out",
  "radio.put_in": "Add",
  "radio.now": "Now: {now}",
- "radio.own": "My stations"
+ "radio.own": "My stations",
+ "radio.public": "Use public radio guides",
+ "radio.public_hint": "For stations you add from the United Kingdom and Ireland (Freeview-EPG). The device fetches the guide itself, about 4 MB a day at most, when you have such a station."
 }

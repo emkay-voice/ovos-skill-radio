@@ -85,10 +85,11 @@ listens:
   ovos.radio.settings:
     does: 'control panel: the address of the user''s own guide'
     group: admin
-    reply: '{xmltv}'
+    reply: '{xmltv, guides}'
   ovos.radio.settings.save:
     does: 'control panel: saves it'
     group: admin
     data:
       xmltv: https address of an XMLTV file, or empty
+      guides: whether public guides may be used
     reply: '{saved} or {error}'
