@@ -247,12 +247,12 @@ class Speakers:
     def _player_stopped(self):
         self.bus.emit(Message("ovos.common_play.player.state", {"state": PlayerState.STOPPED}))
 
-    def on_pause(self):
+    def on_pause(self, message=None):
         if self._away:
             self._ask(OUTPUT + "pause", {"output": self._away["output"]})
         return bool(self._away)
 
-    def on_resume(self):
+    def on_resume(self, message=None):
         if self._away:
             self._ask(OUTPUT + "resume", {"output": self._away["output"]})
         return bool(self._away)
