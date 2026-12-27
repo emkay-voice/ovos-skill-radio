@@ -22,7 +22,6 @@
  "radio.add": "Ajouter",
  "radio.remove": "Retirer",
  "radio.xmltv": "Ton propre programme (XMLTV)",
- "radio.now": "Maintenant : {now}",
  "radio.own": "Mes stations",
  "radio.empty": "Pas encore de station. Cherche ci-dessous.",
  "radio.search": "Trouver une station",

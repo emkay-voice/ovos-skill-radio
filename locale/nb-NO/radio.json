@@ -18,6 +18,8 @@
   "and": "og"
  },
  "screen": {
+  "on_now": "Nå: {what}",
+  "no_browser": "En nettleser kan ikke lese programmet hos denne kilden. Stasjonene spiller, men programmet krever et Emkay Home.",
   "now": "Akkurat nå",
   "hear": "Hør",
   "own": "Lagt til av deg",

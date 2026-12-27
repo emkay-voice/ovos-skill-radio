@@ -28,7 +28,7 @@ def names(items):
 def test_only_the_users_stations_are_listed(skill):
     skill._refresh()
     items = ask(skill, "stations")["items"]
-    assert [(i["name"], i["now"], i["own"], i["given"]) for i in items] == [("P1", "The long talk", False, True), ("P2", "A concert", False, True)]
+    assert [(i["name"], i["now"], i["own"], i["given"]) for i in items] == [("P1", "Now: The long talk", False, True), ("P2", "Now: A concert", False, True)]
     assert ask(skill, "station.turn", id="public/p1") == {"on": False} and ask(skill, "station.add", id="public/p4") == {"added": 1}
     assert names(ask(skill, "stations")["items"]) == ["P2", "P4 København"]
     skill.handle_list(say("list"))
@@ -117,3 +117,22 @@ def test_a_station_is_known_by_the_name_one_says(skill):
     skill._add([{"name": "Classic FM HD", "url": "https://e.org/c"}])             # one added before this
     names = skill._names(skill._lineup())
     assert "bbc radio 4" in names and "classic fm" in names and "classic fm hd" in names
+
+
+def test_in_a_browser(skill, monkeypatch):
+    """Nothing is asked for beforehand there, so opening the page has today's programmes ready for its next look."""
+    from ovos_skill_radio import own
+    monkeypatch.setattr(own, "BROWSER", True)
+    for p in skill._providers.values():
+        p.browser = True
+    skill.later.clear()
+    assert {i["now"] for i in ask(skill, "stations")["items"]} == {""}            # not known is not shown as a dash
+    dict(skill.later)["today"]()
+    assert ask(skill, "stations")["items"][0]["now"] == "Now: The long talk"
+    said = skill._texts()["screen"]["no_browser"]
+    assert not any(said in i["about"] for i in ask(skill, "providers")["items"])
+    for p in skill._providers.values():
+        p.browser = False
+    assert all(said in i["about"] for i in ask(skill, "providers")["items"])
+    monkeypatch.setattr(own, "BROWSER", False)
+    assert not any(said in i["about"] for i in ask(skill, "providers")["items"])

@@ -18,6 +18,8 @@
   "and": "e"
  },
  "screen": {
+  "on_now": "Agora: {what}",
+  "no_browser": "Un navegador non pode ler a programación desta fonte. As emisoras soan, pero a programación necesita un Emkay Home.",
   "now": "Agora",
   "hear": "Escoitar",
   "own": "Engadida por ti",

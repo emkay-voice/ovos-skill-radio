@@ -13,8 +13,8 @@
    "key": "id",
    "title": "{name}",
    "text": "{sender}",
-   "meta": "radio.now",
-   "refresh": 60,
+   "meta": "{now}",
+   "refresh": 30,
    "empty": "radio.empty",
    "actions": [
     {

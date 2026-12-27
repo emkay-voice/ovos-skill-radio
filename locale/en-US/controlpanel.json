@@ -22,7 +22,6 @@
  "radio.add": "Add",
  "radio.remove": "Remove",
  "radio.xmltv": "Your own listings (XMLTV)",
- "radio.now": "Now: {now}",
  "radio.own": "My stations",
  "radio.empty": "No stations yet. Search below.",
  "radio.search": "Find a station",

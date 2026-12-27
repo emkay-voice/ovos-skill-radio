@@ -18,6 +18,8 @@
   "and": "i"
  },
  "screen": {
+  "on_now": "Ara: {what}",
+  "no_browser": "Un navegador no pot llegir la programació d'aquesta font. Les emissores sonen, però la programació necessita un Emkay Home.",
   "now": "Ara",
   "hear": "Escolta",
   "own": "Afegida per tu",

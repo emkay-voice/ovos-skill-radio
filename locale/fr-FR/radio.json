@@ -18,6 +18,8 @@
   "and": "et"
  },
  "screen": {
+  "on_now": "Maintenant : {what}",
+  "no_browser": "Un navigateur ne peut pas lire les programmes de cette source. Les stations jouent, mais les programmes nécessitent un Emkay Home.",
   "now": "En ce moment",
   "hear": "Écouter",
   "own": "Ajoutée par toi",

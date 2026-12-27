@@ -22,7 +22,6 @@
  "radio.add": "Afegeix",
  "radio.remove": "Treu",
  "radio.xmltv": "La teva programació (XMLTV)",
- "radio.now": "Ara: {now}",
  "radio.own": "Les meves emissores",
  "radio.empty": "Encara no hi ha emissores. Cerca a sota.",
  "radio.search": "Troba una emissora",

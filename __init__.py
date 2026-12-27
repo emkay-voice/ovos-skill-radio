@@ -205,6 +205,10 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         if not self._local_only:
             self._programmes(self._now(), self._now() + WEEK)
 
+    def _today(self):
+        """What is on now. A source asked lately isn't asked again."""
+        self._programmes(self._now(), self._now() + 1)
+
     def handle_installed(self, message):
         before = set(self._providers)
         self._load_providers()
@@ -704,11 +708,13 @@ class RadioSkill(OVOSCommonPlaybackSkill):
     def panel_stations(self, message):
         """The user's stations, and no others."""
         lineup, now, items = self._lineup(), self._now(), []
-        found = self._programmes(now, now + 1, ask=False) or {}
+        found, says = self._programmes(now, now + 1, ask=False) or {}, self._texts()["screen"]["on_now"]
         for id_ in self._shown(lineup):
             s, r, mine = lineup[id_], on_now(found.get(id_) or [], now), id_.startswith(OWN + "/")
-            items.append({"id": id_, "name": s.name, "sender": s.sender, "now": r[2] if r else "–", "plays": bool(s.url), "own": mine, "given": not mine})
+            items.append({"id": id_, "name": s.name, "sender": s.sender, "now": says.format(what=r[2]) if r else "", "plays": bool(s.url), "own": mine, "given": not mine})
         self._reply(message, items=items)
+        if own.BROWSER:                          # nothing is asked for beforehand there: have today's for the page's next look
+            self._later("today", LEARN, self._today)
 
     def panel_play(self, message):
         id_ = (message.data or {}).get("id")
@@ -726,7 +732,9 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         items = []
         for name, p in self._providers.items():
             terms, on = p.terms.get(self.lang) or p.terms.get("en-US") or "", self._is_on(name)
-            items.append({"id": name, "name": p.title or name, "about": terms or p.why, "on": on, "ask": bool(terms) and not on, "can": not terms and not on})
+            closed = own.BROWSER and not p.browser and not self._house.get("programmes")
+            about = " ".join(x for x in (terms or p.why, self._texts()["screen"]["no_browser"] if closed else "") if x)
+            items.append({"id": name, "name": p.title or name, "about": about, "on": on, "ask": bool(terms) and not on, "can": not terms and not on})
         self._reply(message, items=items)
 
     def panel_turn(self, message):

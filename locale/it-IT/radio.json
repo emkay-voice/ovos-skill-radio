@@ -18,6 +18,8 @@
   "and": "e"
  },
  "screen": {
+  "on_now": "Ora: {what}",
+  "no_browser": "Un browser non può leggere i programmi di questa fonte. Le stazioni suonano, ma per i programmi serve un Emkay Home.",
   "now": "Ora in onda",
   "hear": "Ascolta",
   "own": "Aggiunta da te",
