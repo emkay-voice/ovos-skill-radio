@@ -257,7 +257,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
             sources[XMLTV] = Listing(self._get("xmltv"), {key(n): id_ for n, id_ in self._names(lineup).items()}, self._fetch)
         for name, provider in sources.items():
             wanted = list(lineup) if name == XMLTV else [id_.partition("/")[2] for id_ in lineup if id_.startswith(name + "/")]
-            rows = self._kept.rows(name, provider, wanted, start, end, zone, ask)
+            rows = self._kept.rows(name, provider, wanted, start, end, zone, ask and (provider.browser or not own.BROWSER))
             if rows is None:
                 if ask and self._kept.error:
                     self.log.warning(self._kept.error)

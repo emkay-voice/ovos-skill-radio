@@ -153,3 +153,14 @@ def test_a_device_that_can_read_for_itself_asks_no_house(skill):
     skill.sent.clear()
     skill._ask_house()
     assert not skill.sent
+
+
+def test_a_source_a_browser_cannot_read_is_not_tried_there(skill, monkeypatch):
+    public = skill.providers_here["public"].provider
+    monkeypatch.setattr(public, "browser", False)
+    monkeypatch.setattr(own, "BROWSER", True)
+    skill.handle_on(say("what is on p1"))
+    assert not public.asked and skill.said == ["I don't know the programmes of P1."]
+    monkeypatch.setattr(own, "BROWSER", False)
+    skill.handle_on(say("what is on p1"))
+    assert public.asked

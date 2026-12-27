@@ -39,8 +39,8 @@ class VillageProvider(RadioProvider):
 - **`main=False`** is for regional stations: "what is on P4 Fyn" works, but they aren't in "what is on the radio" until the user
   adds them.
 - **`latest()`** is for sources whose recordings may be played by others, for instance a podcast feed.
-- **In a browser** a source must allow other pages to read it (CORS), and a stream must be https. If the programmes can't be read there,
-  the skill in the house lends them.
+- **In a browser** a source must allow other pages to read it (CORS), and a stream must be https. When the programmes
+  can't be read there, set `browser = False`: they are then not tried, and the skill in the house lends them.
 
 Times are seconds since 1970 (UTC). The whole contract is in
 [provider.py](https://github.com/emkay-voice/ovos-skill-radio/blob/main/provider.py), and

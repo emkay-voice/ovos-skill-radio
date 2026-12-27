@@ -48,6 +48,8 @@ class RadioProvider:
     terms: Dict[str, str] = {}
     #: how many days programmes() is asked for at a time: 7 when one file holds the week, 1 when there is one a day
     days = 1
+    #: False: the source doesn't let other web pages read it, so in a browser it isn't tried (there the house lends it)
+    browser = True
 
     def __init__(self, bus=None, settings=None, save=lambda: None):
         self.bus, self.settings, self.save = bus, settings if settings is not None else {}, save
