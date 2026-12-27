@@ -36,11 +36,14 @@ class VillageProvider(RadioProvider):
 - **`programmes()` is asked for `days` at a time** and the answer is kept: today's for six hours, later days' for twenty. You need no
   cache of your own. When there is no answer, raise the error; the source is then left alone for ten minutes.
 - **`stations()` must not ask the net**; it is called often. A source that is only for one country gives `[]` in others.
-- **`main=False`** is for regional stations: "what is on P4 Fyn" works, but they aren't in "what is on the radio" until the user
-  adds them.
+- **`main=False`** is for regional stations, and for all but the first few when there are many: they are only found by searching in the
+  control panel, and their names aren't learned, until the user adds them.
 - **`lends`** is for a guide that knows a country's programmes and not the stations' addresses: `lends = ("GB", "IE")`. The user adds the
   stations, `lend(start, end, {station: name})` gives their programmes, and `stations()` gives `[]`. Leave out a station you aren't sure
-  of. [ovos-radio-provider-freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview) does it.
+  of. `known(country)` tells the names of the stations it has, the best known first and without asking the net: the control panel suggests
+  up to six, finds the others when somebody searches, and looks the address up in the catalogue, only in the countries of `lends`.
+  `recognise({station: name})` says which of them a catalogue's names are; without it they must be the same name.
+  [ovos-radio-provider-freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview) does it.
 - **`steady = True`** when the source changes once or twice a day: then it is asked once a day.
 - **`latest()`** is for sources whose recordings may be played by others, for instance a podcast feed.
 - **In a browser** a source must allow other pages to read it (CORS), and a stream must be https. When the programmes

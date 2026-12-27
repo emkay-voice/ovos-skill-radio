@@ -1,4 +1,5 @@
 """The user's own stations: an address, a list of them (M3U), or one found at radio-browser.info, the open catalogue."""
+import hashlib
 import json
 import re
 import sys
@@ -50,14 +51,15 @@ def slug(name, taken):
     return out
 
 
-def look_up(name, fetch):
-    """[{"name", "url", "more", "country"}] of the catalogue's stations with that name, the most used first."""
+def look_up(name, fetch, country=""):
+    """[{"id", "name", "url", "more", "country"}] of the catalogue's stations with that name, the most used first; `country`:
+    only those from there."""
     found = []
-    for s in json.loads(fetch(CATALOGUE.format(name=quote(name)))):
+    for s in json.loads(fetch(CATALOGUE.format(name=quote(name)) + (f"&countrycode={country}" if country else ""))):
         url = (s.get("url_resolved") or s.get("url") or "").strip()
         title = " ".join((s.get("name") or "").split())[:80]
         if title and good(url) and url not in [f["url"] for f in found]:
             more = [s.get("countrycode"), s.get("codec"), f"{s['bitrate']} kbit/s" if s.get("bitrate") else ""]
-            found.append({"name": title, "url": url, "more": ", ".join(str(m) for m in more if m),
+            found.append({"id": hashlib.sha256(url.encode()).hexdigest()[:16], "name": title, "url": url, "more": ", ".join(str(m) for m in more if m),
                           "country": str(s.get("countrycode") or "").upper()[:2]})
     return found

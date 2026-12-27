@@ -52,10 +52,14 @@ To make one: [docs/providers.md](https://github.com/emkay-voice/ovos-skill-radio
 
 ## Your own stations and your own guide
 
-In the control panel, under *Music → Radio*:
+In the control panel, under *Library → Radio*, your stations are at the top: those you have added, and the main ones of the providers you
+have turned on. "What is on the radio?" is about them, and only their names are learned.
 
-- **Find a station** at [radio-browser.info](https://www.radio-browser.info), and add it.
-- **Add one by its address**, or a list of them (M3U).
+- **Find a station:** one search looks in your providers and at [radio-browser.info](https://www.radio-browser.info). Those marked *with
+  programmes* come first. Regional stations, such as DR's P4 and P5, are found here.
+- **Suggestions:** a provider that knows programmes but not addresses suggests a few stations when you turn it on. *Add* finds the address at
+  radio-browser.info, only among stations from the provider's countries.
+- **Add one by its address**, or a list of them (M3U), under *Advanced*.
 - **Your own radio guide:** the address of an XMLTV file. The stations in it are matched by name.
 
 A station of your own with the same name as one in a guide, "P1" or "DR P1", gets its programmes. A provider can also lend

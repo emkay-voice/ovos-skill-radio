@@ -53,7 +53,7 @@ DEFAULTS = {
     "accepted": [],         # providers with terms, that the user has read and turned on
     "providers": {},        # each provider's own settings
     "own": [],              # the user's own stations: {"id", "name", "url"}, and "country" when it was found in the catalogue
-    "shown": {},            # {"provider/station": in the guide or not}, where the user has chosen
+    "shown": {},            # {"provider/station": one of the user's or not}, where the user has chosen
     "xmltv": "",            # an XMLTV address of the user's own
 }
 OWN, XMLTV, LEND = "own", "xmltv", "lend:"
@@ -66,6 +66,11 @@ DAY = (6, 24 - 1 / 60)
 SHORT = 12 * 60
 #: a title said on so many stations at once is told once: a regional station's shared programmes
 MOST_SAID = 4
+#: the control panel: letters before it searches, how many it finds, and how many a provider's stations are suggested
+LETTERS, MOST_FOUND, MOST_SUGGESTED = 2, 20, 6
+#: the control panel waits about this long for an answer (seconds)
+PATIENCE = 6
+KNOWN = "known:"
 #: providers whose every result is a radio station
 CATALOGUES = ("pyradios", "my-radio", "radio-browser", "tunein")
 MEDIA = [MediaType.GENERIC, MediaType.RADIO, MediaType.AUDIO]
@@ -121,7 +126,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._to_ask = []                        # its stations whose programmes are not asked for yet
         self._playing = None                     # the station the media player plays: its id, or None
         self._playing_name = ""
-        self._found = []                         # the last search in the catalogue
+        self._found = {}                         # what searches in the catalogue have found: {id: station}
         self._local_only = False
         self._timers = {}
         self._taught = {}                        # {intent: the sentences learned}
@@ -150,8 +155,8 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self.gui.register_handler("play", self.handle_screen_play)
         for msg_type, handler in (("stations", self.panel_stations), ("play", self.panel_play), ("station.turn", self.panel_shown),
                                   ("providers", self.panel_providers), ("provider.turn", self.panel_turn),
-                                  ("find", self.panel_find), ("found", self.panel_found), ("found.add", self.panel_found_add),
-                                  ("own.list", self.panel_own), ("own.add", self.panel_own_add), ("own.remove", self.panel_own_remove),
+                                  ("search", self.panel_search), ("suggestions", self.panel_suggestions), ("station.add", self.panel_add),
+                                  ("own.add", self.panel_own_add), ("own.remove", self.panel_own_remove),
                                   ("settings", self.panel_settings), ("settings.save", self.panel_settings_save)):
             self.add_event(BUS + msg_type, handler)
         self._load_providers()
@@ -244,7 +249,8 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         return out
 
     def _shown(self, lineup):
-        """The stations "what is on the radio" is about."""
+        """The user's stations: those "what is on the radio" is about, and whose names are learned. A provider's main ones are
+        among them from the start."""
         chosen = self._get("shown")
         return [id_ for id_, s in lineup.items() if chosen.get(id_, s.main)]
 
@@ -379,19 +385,23 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self.speak(self._texts()["say"][name].format(**values))
 
     def _teach(self):
-        """The sentences with a station's name in them: they are written when the stations are known."""
+        """The sentences with a station's name in them: they are written when the stations are known. Only the user's own
+        choice is learned, for every sentence is learned with every name."""
         lineup = self._lineup()
-        shown, names = self._shown(lineup), self._names(lineup)
+        shown = set(self._shown(lineup))
         try:
             lines = json.loads((Path(__file__).parent / "locale" / self.lang / "sentences.json").read_text(encoding="utf-8"))["on"]
         except OSError:
             return
-        # every sentence is learned with every name, so the stations not in the guide get only the plainest ones
-        few = [lines[0], next(line for line in lines if "{when}" in line)]
-        text = "\n".join(line.replace("{N}", "(" + "|".join(said) + ")") for told, said in (
-            (lines, [n for n, id_ in names.items() if id_ in shown]), (few, [n for n, id_ in names.items() if id_ not in shown])) if said for line in told)
+        names = [n for n, id_ in self._names(lineup).items() if id_ in shown]
+        text = "\n".join(line.replace("{N}", "(" + "|".join(names) + ")") for line in lines) if names else ""
         known = self._taught.get("on")
-        if not names or text == known:
+        if text == (known or ""):
+            return
+        if known:
+            self.intent_service.remove_intent("on.intent")
+        if not text:
+            self._taught["on"] = text
             return
         file = Path(self.file_system.path) / f"{self.lang}.on.intent"
         file.write_text(text + "\n", encoding="utf-8")
@@ -401,8 +411,6 @@ class RadioSkill(OVOSCommonPlaybackSkill):
             topic = canonical_intent_topic(topic)
         except ImportError:
             pass
-        if known is not None:
-            self.intent_service.remove_intent("on.intent")
         self.intent_service.register_padatious_intent(topic, str(file), self.lang)
         if known is None:
             self.add_event(topic, self.handle_on, "mycroft.skill.handler", activation=True, is_intent=True)
@@ -694,22 +702,24 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self.bus.emit(message.response(data))
 
     def panel_stations(self, message):
+        """The user's stations, and no others."""
         lineup, now, items = self._lineup(), self._now(), []
-        found, shown = self._programmes(now, now + 1, ask=False) or {}, self._shown(lineup)
-        for id_, s in lineup.items():
-            r = on_now(found.get(id_) or [], now)
-            items.append({"id": id_, "name": s.name, "sender": s.sender, "now": r[2] if r else "–", "plays": bool(s.url), "on": id_ in shown})
-        self._reply(message, items=sorted(items, key=lambda i: not i["on"]))
+        found = self._programmes(now, now + 1, ask=False) or {}
+        for id_ in self._shown(lineup):
+            s, r, mine = lineup[id_], on_now(found.get(id_) or [], now), id_.startswith(OWN + "/")
+            items.append({"id": id_, "name": s.name, "sender": s.sender, "now": r[2] if r else "–", "plays": bool(s.url), "own": mine, "given": not mine})
+        self._reply(message, items=items)
 
     def panel_play(self, message):
         id_ = (message.data or {}).get("id")
         self._reply(message, **({"playing": id_} if self._play(id_) else {"error": "radio.own_failed"}))
 
     def panel_shown(self, message):
+        """Takes a provider's station out, or puts it back."""
         id_, lineup = (message.data or {}).get("id"), self._lineup()
         on = id_ not in self._shown(lineup)
         self._set("shown", {**self._get("shown"), id_: on})
-        self._later("learn", LEARN, self._teach)
+        self._changed()
         self._reply(message, on=on)
 
     def panel_providers(self, message):
@@ -733,22 +743,102 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._changed()
         self._reply(message, on=on)
 
-    def panel_find(self, message):
-        name = str((message.data or {}).get("name") or "").strip()
-        try:
-            self._found = own.look_up(name, self._fetch) if name and not self._local_only else []
-        except Exception as e:  # noqa: BLE001
-            self.log.warning(f"no answer from the catalogue: {e}")
-            self._reply(message, error="radio.own_failed")
+    def _lenders(self):
+        """{name: provider} of those that are on and know which stations they lend programmes to."""
+        return {n: p for n, p in self._providers.items() if p.lends and self._is_on(n) and p.known(self._country())}
+
+    def _recognised(self, provider, stations):
+        """{station's id: which of the provider's known it is}, for [{"id", "name", "country"}]: only from its countries."""
+        return provider.recognise({s["id"]: own.clean(s["name"]) for s in stations if (s.get("country") or self._country()) in provider.lends})
+
+    def _row(self, id_, name, about, chosen, said=""):
+        """A station as the control panel lists it. The panel shows only rows with what was typed in them, so the name it was
+        found by is there too."""
+        more = [str(a) for a in about if a] + [self._texts()["screen"]["chosen"]] * chosen
+        if said and said.lower() not in " · ".join([name, *more]).lower():
+            more.append(said)
+        return {"id": id_, "name": name, "more": " · ".join(more), "can": not chosen}
+
+    def panel_search(self, message):
+        """One search in the providers' stations and in the catalogue; those with programmes come first."""
+        said = " ".join(str((message.data or {}).get("search") or "").split())[:60]
+        want, lineup, has = norm(said), self._lineup(), self._texts()["screen"]["programmes"]
+        if len(said) < LETTERS or not want:
+            self._reply(message, items=[])
             return
-        self._reply(message, **({"found": len(self._found)} if self._found else {"error": "radio.own_none"}))
+        shown, first, rest, listed = set(self._shown(lineup)), [], [], set()
+        for id_, s in sorted(lineup.items(), key=lambda i: not i[1].main):
+            if any(want in norm(n) for n in [s.name, *s.says, s.sender]):
+                mine = id_.startswith(OWN + "/")
+                (rest if mine else first).append(self._row(id_, s.name, [s.sender, "" if mine else has], id_ in shown, said))
+        lenders = self._lenders()
+        for name, p in lenders.items():
+            have = set(self._recognised(p, self._get("own")).values())
+            for known in p.known(self._country()):
+                if want in norm(known):
+                    listed.add((name, known))
+                    first.append(self._row(f"{KNOWN}{name}/{known}", known, [p.title, has], known in have, said))
+        failed = False
+        try:
+            found = [] if self._local_only else own.look_up(said, self._ask_catalogue)
+        except Exception as e:  # noqa: BLE001
+            self.log.warning(f"no answer from the catalogue: {type(e).__name__}: {e}")
+            found, failed = [], True
+        here = {s.url for s in lineup.values()}
+        # some names go on and on with words to be found by: what was asked for must be in the part that is shown
+        found = [f for f in found if f["url"] not in here and want in norm(f["name"])]
+        known = [(n, id_, k) for n, p in lenders.items() for id_, k in self._recognised(p, found).items()]
+        covered, lent = {id_ for n, id_, k in known if (n, k) in listed}, {id_ for _, id_, _ in known}
+        self._found = {**(self._found if len(self._found) < 500 else {}), **{f["id"]: f for f in found}}
+        for f in found:
+            if f["id"] not in covered:           # that station is listed already, once
+                (first if f["id"] in lent else rest).append(self._row(f["id"], f["name"], [f["more"], has if f["id"] in lent else ""], False))
+        items = (first + rest)[:MOST_FOUND]
+        self._reply(message, **({"items": items} if items else {"error": "radio.own_failed" if failed else "radio.own_none"}))
 
-    def panel_found(self, message):
-        self._reply(message, items=[{"id": f["url"], "name": f["name"], "more": f["more"]} for f in self._found])
+    def _ask_catalogue(self, address):
+        return self._fetch(address, timeout=PATIENCE)
 
-    def panel_found_add(self, message):
-        f = next((f for f in self._found if f["url"] == (message.data or {}).get("id")), None)
-        self._reply(message, **({"added": self._add([{**f, "name": own.clean(f["name"])}])} if f else {"error": "radio.own_none"}))
+    def panel_suggestions(self, message):
+        """A few of the stations a provider can lend programmes to, never the whole list: the rest are found by searching.
+        One that is added isn't replaced by another."""
+        each = [[(n, p, known) for known in p.known(self._country())[:MOST_SUGGESTED]] for n, p in self._lenders().items()]
+        turns = [row[i] for i in range(MOST_SUGGESTED) for row in each if i < len(row)][:MOST_SUGGESTED]
+        have = {n: set(self._recognised(p, self._get("own")).values()) for n, p, _ in turns}
+        self._reply(message, items=[self._row(f"{KNOWN}{n}/{known}", known, [p.title], False) for n, p, known in turns if known not in have[n]])
+
+    def _address_of(self, provider, known):
+        """A station a provider knows by name, with an address: the most used in the catalogue that surely is that one and
+        comes from the provider's countries, rather one on https. None when there is no such."""
+        for land in provider.lends:
+            found = [f for f in own.look_up(known, self._ask_catalogue, land) if f["country"] == land]
+            sure_ = self._recognised(provider, found)
+            found = sorted((f for f in found if sure_.get(f["id"]) == known), key=lambda f: not f["url"].startswith("https://"))
+            if found:
+                return {**found[0], "name": known}
+        return None
+
+    def panel_add(self, message):
+        """Adds what the search or a suggestion showed."""
+        id_, lineup = str((message.data or {}).get("id") or ""), self._lineup()
+        if id_ in lineup:
+            self._set("shown", {**self._get("shown"), id_: True})
+            self._changed()
+            self._reply(message, added=1)
+            return
+        station = self._found.get(id_)
+        if station:
+            station = {**station, "name": own.clean(station["name"])}
+        elif id_.startswith(KNOWN) and not self._local_only:
+            name, _, known = id_[len(KNOWN):].partition("/")
+            provider = self._lenders().get(name)
+            try:
+                station = self._address_of(provider, known) if provider and known in provider.known(self._country()) else None
+            except Exception as e:  # noqa: BLE001
+                self.log.warning(f"no answer from the catalogue: {type(e).__name__}: {e}")
+                self._reply(message, error="radio.own_failed")
+                return
+        self._reply(message, **({"added": self._add([station])} if station else {"error": "radio.own_none"}))
 
     def _add(self, stations):
         have = list(self._get("own"))
@@ -758,11 +848,11 @@ class RadioSkill(OVOSCommonPlaybackSkill):
                              **({"country": s["country"]} if s.get("country") else {})})
         added = len(have) - len(self._get("own"))
         self._set("own", have)
+        ids = {f"{OWN}/{h['id']}" for h in have if h["url"] in [x["url"] for x in stations]}
+        if ids & set(self._get("shown")):        # taken out before, and added again
+            self._set("shown", {i: on for i, on in self._get("shown").items() if i not in ids})
         self._changed()
         return added
-
-    def panel_own(self, message):
-        self._reply(message, items=list(self._get("own")))
 
     def panel_own_add(self, message):
         d = message.data or {}
@@ -787,8 +877,9 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._reply(message, **({"added": self._add(found)} if found else {"error": "radio.own_none"}))
 
     def panel_own_remove(self, message):
-        gone, before = (message.data or {}).get("id"), self._get("own")
-        self._set("own", [o for o in before if o["id"] != gone])
+        gone, before = str((message.data or {}).get("id") or ""), self._get("own")
+        self._set("own", [o for o in before if f"{OWN}/{o['id']}" != gone])
+        self._set("shown", {i: on for i, on in self._get("shown").items() if i != gone})
         self._changed()
         self._reply(message, removed=len(self._get("own")) < len(before))
 

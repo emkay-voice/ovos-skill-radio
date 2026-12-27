@@ -21,26 +21,49 @@ def test_terms_come_first(skill):
     assert "error" in ask(skill, "provider.turn", id="x")
 
 
-def test_stations(skill):
+def names(items):
+    return [i["name"] for i in items]
+
+
+def test_only_the_users_stations_are_listed(skill):
     skill._refresh()
     items = ask(skill, "stations")["items"]
-    assert [(i["name"], i["now"], i["on"]) for i in items] == [("P1", "The long talk", True), ("P2", "A concert", True), ("P4 København", "–", False)]
-    assert ask(skill, "station.turn", id="public/p4") == {"on": True} and ask(skill, "station.turn", id="public/p1") == {"on": False}
+    assert [(i["name"], i["now"], i["own"], i["given"]) for i in items] == [("P1", "The long talk", False, True), ("P2", "A concert", False, True)]
+    assert ask(skill, "station.turn", id="public/p1") == {"on": False} and ask(skill, "station.add", id="public/p4") == {"added": 1}
+    assert names(ask(skill, "stations")["items"]) == ["P2", "P4 København"]
     skill.handle_list(say("list"))
     assert skill.said == ["I know these stations: P2 and P4 København."]
     assert ask(skill, "play", id="public/p1") == {"playing": "public/p1"} and skill.played[0]["uri"].endswith("p1.mp3")
 
 
-def test_the_catalogue(skill):
-    answer = [{"name": " P1 ", "url_resolved": "https://a.example.org/1", "countrycode": "DK", "codec": "MP3", "bitrate": 128}, {"name": "", "url": "https://x"}]
-    skill._fetch = lambda address: json.dumps(answer).encode() if "name=p%201" in address else b"[]"
-    assert ask(skill, "find", name="p 1") == {"found": 1}
-    assert ask(skill, "found")["items"] == [{"id": "https://a.example.org/1", "name": "P1", "more": "DK, MP3, 128 kbit/s"}]
-    assert ask(skill, "found.add", id="https://a.example.org/1") == {"added": 1} and ask(skill, "found.add", id="https://a.example.org/1") == {"added": 0}
+CATALOGUE = [{"name": " P1 ", "url_resolved": "https://a.example.org/1", "countrycode": "DK", "codec": "MP3", "bitrate": 128}, {"name": "", "url": "https://x"},
+             {"name": "TOP HITS " + "charts " * 12 + "p1", "url": "https://a.example.org/2"}]
+
+
+def test_one_search_in_providers_and_catalogue(skill):
+    asked = []
+    skill._fetch = lambda address, **k: asked.append(address) or (json.dumps(CATALOGUE).encode() if "name=p1" in address else b"[]")
+    items = ask(skill, "search", search="p1")["items"]
+    assert [(i["name"], i["more"], i["can"]) for i in items] == [("P1", "The Public · with programmes · chosen", False), ("P1", "DK, MP3, 128 kbit/s", True)]
+    assert ask(skill, "search", search=" p ")["items"] == [] == ask(skill, "search")["items"] and len(asked) == 1        # two letters at least
+    assert names(ask(skill, "search", search="københavn")["items"]) == ["P4 København"]
+    assert "public p1" in ask(skill, "search", search="Public P1")["items"][0]["more"].lower()                           # the panel shows only rows with it
+    assert ask(skill, "station.add", id=items[1]["id"]) == {"added": 1} and ask(skill, "station.add", id=items[1]["id"]) == {"added": 0}
+    assert [i["own"] for i in ask(skill, "stations")["items"]] == [True, False, False]
     skill.handle_on(say("what is on p1"))         # the user's own P1 has the programmes of the provider's
     assert skill.said == ["P1: The long talk, until 14:00. At 14:00: News."]
-    assert ask(skill, "find", name="zzz") == {"error": "radio.own_none"}
-    assert ask(skill, "own.remove", id="p1") == {"removed": True}
+    assert ask(skill, "search", search="zzz") == {"error": "radio.own_none"} == ask(skill, "station.add", id="nothing")
+    assert ask(skill, "own.remove", id="own/p1") == {"removed": True} and ask(skill, "own.remove", id="own/p1") == {"removed": False}
+
+
+def test_the_providers_are_searched_without_the_catalogue(skill):
+    def broken(address, **k):
+        raise OSError("offline")
+    skill._fetch = broken
+    assert names(ask(skill, "search", search="p2")["items"]) == ["P2"]
+    assert ask(skill, "search", search="zzz") == {"error": "radio.own_failed"}
+    skill._local_only, skill._fetch = True, None
+    assert names(ask(skill, "search", search="p2")["items"]) == ["P2"] and ask(skill, "search", search="zzz") == {"error": "radio.own_none"}
 
 
 def test_own_stations_and_an_own_guide(skill):
@@ -51,7 +74,7 @@ def test_own_stations_and_an_own_guide(skill):
     assert ask(skill, "own.add", link="https://e.org/no.m3u") == {"error": "radio.own_failed"}
     assert ask(skill, "own.add", link="https://e.org/list.m3u") == {"added": 2}
     assert ask(skill, "own.add", link="https://e.org/one.m3u", name="One") == {"added": 1}
-    assert [o["url"] for o in ask(skill, "own.list")["items"]] == ["https://e.org/fm", "http://e.org/other", "http://e.org/one.mp3"]
+    assert [o["url"] for o in skill._get("own")] == ["https://e.org/fm", "http://e.org/other", "http://e.org/one.mp3"]
     assert ask(skill, "settings.save", xmltv="http://e.org/guide.xml") == {"error": "radio.own_bad"}
     assert ask(skill, "settings.save", xmltv="https://e.org/guide.xml") == {"saved": True} and ask(skill, "settings") == {"xmltv": "https://e.org/guide.xml"}
     skill.handle_on(say("what is on my fm"))
@@ -65,9 +88,19 @@ def test_new_names_are_learned(skill):
     skill._set("own", [{"id": "x", "name": "Radio X2", "url": "https://e.org/x"}])
     skill._teach()
     skill._teach()
-    lines = learned[0].splitlines()
-    assert len(learned) == 1 and "radio x2|radio x 2|p1|p 1" in lines[0] and "p4" not in lines[0] and "{N}" not in learned[0]
-    assert [line for line in lines if "p4 københavn" in line] == lines[-2:]      # not in the guide: only the plainest
+    assert len(learned) == 1 and "radio x2|radio x 2|p1|p 1" in learned[0] and "{N}" not in learned[0]
+    assert "p4" not in learned[0]                  # not the user's: only found by searching
+
+
+def test_names_are_forgotten_with_the_last_station(skill):
+    learned, gone, heard = [], [], []
+    skill.intent_service.register_padatious_intent = lambda name, file, lang: learned.append(open(file, encoding="utf-8").read())
+    skill.intent_service.remove_intent = gone.append
+    skill.add_event = lambda *a, **k: heard.append(a[0])
+    for turn in (True, False, False, True):
+        skill._set("shown", {} if turn else {"public/p1": False, "public/p2": False})
+        skill._teach()
+    assert gone == ["on.intent"] and "p2" in learned[-1] and len(heard) <= 1
 
 
 @pytest.mark.parametrize("name, said", [("BBC Radio 4 (128k)", "BBC Radio 4"), ("Classic FM HD", "Classic FM"), ("Jazz 128 kbps - MP3", "Jazz"),
@@ -78,8 +111,8 @@ def test_a_catalogues_names_as_they_are_said(name, said):
 
 
 def test_a_station_is_known_by_the_name_one_says(skill):
-    skill._found = [{"name": "BBC Radio 4 (128k)", "url": "https://e.org/4", "more": "", "country": "GB"}]
-    ask(skill, "found.add", id="https://e.org/4")
+    skill._found = {"x": {"name": "BBC Radio 4 (128k)", "url": "https://e.org/4", "more": "", "country": "GB"}}
+    ask(skill, "station.add", id="x")
     assert skill._get("own")[-1]["name"] == "BBC Radio 4"
     skill._add([{"name": "Classic FM HD", "url": "https://e.org/c"}])             # one added before this
     names = skill._names(skill._lineup())

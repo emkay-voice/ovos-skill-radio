@@ -24,9 +24,9 @@ listens:
   ovos.common_play.play:
     does: notices which station the media player plays, for "what radio programme is this?"
   ovos.radio.stations:
-    does: 'control panel: the stations and what is on now'
+    does: 'control panel: the user''s stations and what is on now'
     group: read
-    reply: '{items: [{id, name, sender, now, plays, on}]}'
+    reply: '{items: [{id, name, sender, now, plays, own, given}]}'
   ovos.radio.play:
     does: 'control panel: plays a station, through the media player'
     group: control
@@ -34,7 +34,7 @@ listens:
       id: provider/station
     reply: '{playing} or {error}'
   ovos.radio.station.turn:
-    does: 'control panel: takes a station into or out of "what is on the radio"'
+    does: 'control panel: takes a provider''s station out of the user''s, or puts it back'
     group: admin
     data:
       id: provider/station
@@ -49,26 +49,22 @@ listens:
     data:
       id: the provider
     reply: '{on}'
-  ovos.radio.find:
-    does: 'control panel: looks for stations by name at radio-browser.info'
+  ovos.radio.search:
+    does: 'control panel: looks for stations by name, in the providers'' and at radio-browser.info; those with programmes come first'
     group: admin
     data:
-      name: the station's name
-    reply: '{found} or {error}'
-  ovos.radio.found:
-    does: 'control panel: what the last search found'
+      search: at least two letters
+    reply: '{items: [{id, name, more, can}]} or {error}'
+  ovos.radio.suggestions:
+    does: 'control panel: at most six stations that the providers turned on can lend programmes to, and that aren''t added yet'
     group: read
-    reply: '{items: [{id, name, more}]}'
-  ovos.radio.found.add:
-    does: 'control panel: adds one of them to the user''s own'
+    reply: '{items: [{id, name, more, can}]}'
+  ovos.radio.station.add:
+    does: 'control panel: adds a station the search or a suggestion showed. One a provider only knows the name of is looked up at radio-browser.info, in the provider''s countries'
     group: admin
     data:
-      id: its address
+      id: as in the answer to ovos.radio.search or ovos.radio.suggestions
     reply: '{added} or {error}'
-  ovos.radio.own.list:
-    does: 'control panel: the user''s own stations'
-    group: admin
-    reply: '{items: [{id, name, url}]}'
   ovos.radio.own.add:
     does: 'control panel: adds a stream, or a list of them'
     group: admin
@@ -77,7 +73,7 @@ listens:
       link: its address
     reply: '{added} or {error}'
   ovos.radio.own.remove:
-    does: 'control panel: removes one'
+    does: 'control panel: removes one of the user''s own'
     group: admin
     data:
       id: the station

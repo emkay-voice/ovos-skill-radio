@@ -13,6 +13,8 @@ Nothing here knows about OpenVoiceOS or the screen. Times are seconds since 1970
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
+from ovos_broadcast_guide import key
+
 ENTRY_POINT = "ovos.radio.provider"
 
 
@@ -24,7 +26,7 @@ class Station:
     url: str = ""                 # the stream, http(s); "" when it can't be played here
     says: List[str] = field(default_factory=list)    # what else one can call it, small letters: ["dr p1"]
     site: str = ""                # the station's own page
-    main: bool = True             # False: known by its name, but left out of "what is on the radio" until the user chooses it
+    main: bool = True             # False: only found by searching for it in the control panel, until the user adds it
 
 
 @dataclass
@@ -72,6 +74,16 @@ class RadioProvider:
         """programmes() for the user's own stations, {station: its name as the user or a catalogue wrote it}. Leave out a
         station you aren't sure of: another one's programmes are worse than none."""
         return {}
+
+    def known(self, country: str) -> List[str]:
+        """The names of the stations it can lend programmes to, the best known first for someone in that country. The
+        control panel suggests a few of them and finds the others by name. It must not ask the net."""
+        return []
+
+    def recognise(self, stations: Dict[str, str]) -> Dict[str, str]:
+        """{station: which of known() it is} of {station: its name in a catalogue}. Leave out one you aren't sure of."""
+        names = {key(n): n for n in self.known("")}
+        return {s: names[key(n)] for s, n in stations.items() if key(n) in names}
 
     def latest(self, words: str, lang: str) -> Optional[Programme]:
         """The newest recording of a programme by its name, one that may be played (`url`): "play the latest …"."""

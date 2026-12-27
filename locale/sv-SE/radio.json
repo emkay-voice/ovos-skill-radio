@@ -21,7 +21,9 @@
   "now": "Just nu",
   "hear": "Lyssna",
   "own": "Tillagd av dig",
-  "house": "Från huset"
+  "house": "Från huset",
+  "programmes": "med tablå",
+  "chosen": "vald"
  },
  "days": {
   "tonight": [

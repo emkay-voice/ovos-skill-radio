@@ -21,7 +21,9 @@
   "now": "On now",
   "hear": "Listen",
   "own": "Added by you",
-  "house": "From the house"
+  "house": "From the house",
+  "programmes": "with programmes",
+  "chosen": "chosen"
  },
  "days": {
   "tonight": [
