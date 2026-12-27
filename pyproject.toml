@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovos-skill-radio"
-version = "0.1.0a4"
+version = "0.1.0a5"
 description = "A radio guide you can ask: what is on, when a programme is on and on which station, played through OCP. Stations and programmes come from providers you install or add yourself. Made for Emkay, works on any OpenVoiceOS."
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -24,7 +24,7 @@ dependencies = [
     "ovos-workshop>=8.0.0,<10.0.0",
     "ovos-utils>=0.0.38",
     "ovos-bus-names>=0.1.0a1",
-    "ovos-broadcast-guide>=0.1.0a1",
+    "ovos-broadcast-guide>=0.1.0a2",
     "requests",
 ]
 

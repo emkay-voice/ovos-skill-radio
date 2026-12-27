@@ -27,7 +27,7 @@ import time
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from ovos_broadcast_guide import (after, asked, clock, day_said, key, midnight, named, norm, on_between, on_now, read_xmltv,
+from ovos_broadcast_guide import (after, asked, clock, country, day_said, key, midnight, named, norm, on_between, on_now, read_xmltv,
                                   said_as, search, strip_days, sure, window)
 from ovos_bus_client.message import Message
 from ovos_utils import classproperty
@@ -208,10 +208,8 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self.settings.store()
 
     def _country(self):
-        """Where the device is, as "DK". Not known: the language's own country."""
-        city = (self.location or {}).get("city") or {}
-        code = ((city.get("state") or city.get("region") or {}).get("country") or {}).get("code") or ""
-        return (code or self.lang.split("-")[-1]).upper()
+        """Where the device is, as "DK"."""
+        return country(self.location, self.lang)
 
     def _lineup(self):
         """{"provider/station": Station}, in order: the user's own first, then the providers', then what only the house has."""
