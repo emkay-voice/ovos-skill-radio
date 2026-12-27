@@ -1,4 +1,5 @@
 """The control panel's page: providers with terms, the catalogue, the user's own."""
+import pytest
 import json
 
 from conftest import H, NOON, ask, say
@@ -67,3 +68,19 @@ def test_new_names_are_learned(skill):
     lines = learned[0].splitlines()
     assert len(learned) == 1 and "radio x2|radio x 2|p1|p 1" in lines[0] and "p4" not in lines[0] and "{N}" not in learned[0]
     assert [line for line in lines if "p4 københavn" in line] == lines[-2:]      # not in the guide: only the plainest
+
+
+@pytest.mark.parametrize("name, said", [("BBC Radio 4 (128k)", "BBC Radio 4"), ("Classic FM HD", "Classic FM"), ("Jazz 128 kbps - MP3", "Jazz"),
+                                        ("P4 København", "P4 København"), ("Radio 24", "Radio 24"), ("(128k)", "(128k)"), ("HD", "HD")])
+def test_a_catalogues_names_as_they_are_said(name, said):
+    from ovos_skill_radio import own
+    assert own.clean(name) == said
+
+
+def test_a_station_is_known_by_the_name_one_says(skill):
+    skill._found = [{"name": "BBC Radio 4 (128k)", "url": "https://e.org/4", "more": "", "country": "GB"}]
+    ask(skill, "found.add", id="https://e.org/4")
+    assert skill._get("own")[-1]["name"] == "BBC Radio 4"
+    skill._add([{"name": "Classic FM HD", "url": "https://e.org/c"}])             # one added before this
+    names = skill._names(skill._lineup())
+    assert "bbc radio 4" in names and "classic fm" in names and "classic fm hd" in names

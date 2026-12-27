@@ -33,6 +33,14 @@ def read_list(text):
     return found
 
 
+def clean(name):
+    """A catalogue's name as one would say it: "BBC Radio 4 (128k)" is "BBC Radio 4", "Classic FM HD" is "Classic FM"."""
+    out = re.sub(r"[(\[][^)\]]*[)\]]|\b\d+ ?k(?:bps|bit/s|b)?\b", " ", name, flags=re.I)
+    while (shorter := re.sub(r"[\s\-–|:,]+(?:HD|HQ|AAC\+?|MP3|HLS|FLAC|stream|online)?$", "", out, flags=re.I)) != out:
+        out = shorter
+    return " ".join(out.split()) or name
+
+
 def slug(name, taken):
     """An id for a name, not used before."""
     base = re.sub(r"[^\w]+", "-", name.lower()).strip("-") or "station"

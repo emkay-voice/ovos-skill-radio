@@ -225,7 +225,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
 
     def _lineup(self):
         """{"provider/station": Station}, in order: the user's own first, then the providers', then what only the house has."""
-        out = {f"{OWN}/{o['id']}": Station(o["id"], o["name"], self._texts()["screen"]["own"], o["url"]) for o in self._get("own")}
+        out = {f"{OWN}/{o['id']}": Station(o["id"], o["name"], self._texts()["screen"]["own"], o["url"], [own.clean(o["name"])]) for o in self._get("own")}
         for name, provider in self._providers.items():
             if not self._is_on(name):
                 continue
@@ -748,7 +748,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
 
     def panel_found_add(self, message):
         f = next((f for f in self._found if f["url"] == (message.data or {}).get("id")), None)
-        self._reply(message, **({"added": self._add([f])} if f else {"error": "radio.own_none"}))
+        self._reply(message, **({"added": self._add([{**f, "name": own.clean(f["name"])}])} if f else {"error": "radio.own_none"}))
 
     def _add(self, stations):
         have = list(self._get("own"))
