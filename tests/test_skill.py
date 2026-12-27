@@ -4,6 +4,7 @@ import json
 import pytest
 from conftest import H, NOON, ask, say
 from ovos_bus_client.message import Message
+from ovos_skill_radio import own
 from ovos_utils.ocp import MediaType, PlaybackType
 
 
@@ -122,25 +123,33 @@ def test_local_only(skill):
     assert not list(skill.search_radio("p1", MediaType.RADIO)) and "error" in ask(skill, "play", id="public/p1")
 
 
-def test_the_house(skill):
-    told = {"stations": [{"id": "dr/p1", "name": "DR P1", "sender": "DR", "url": "https://dr.example.org/1.mp3", "says": ["dr one"], "main": True},
-                         {"id": "public/p2", "name": "P2", "sender": "x"}],
-            "programmes": {"dr/p1": [[NOON - 60, NOON + 60, "From the house"]]}}
-    skill.bus.emit(Message("ovos.radio.guide.get.response", told))                  # our own answer to ourselves
-    assert "dr/p1" not in skill._lineup()
-    skill.bus.emit(Message("ovos.radio.guide.get.response", told, {"peers": {"from": "house"}}))
+def test_a_browser_asks_the_house(skill, monkeypatch):
+    monkeypatch.setattr(own, "BROWSER", True)
+    station = {"name": "x", "sender": "DR", "url": "https://dr.example.org/1.mp3", "says": [], "main": True}
+    skill.sent.clear()
+    skill._ask_house()
+    asked = [m for m in skill.sent if "guide" in m.msg_type]
+    assert [m.msg_type for m in asked] == ["ovos.radio.guide.stations"]              # and it doesn't answer itself
+    skill.bus.emit(Message("ovos.radio.guide.stations.response", {"ok": False, "error": {"code": "not_borrowed"}}))
+    skill.bus.emit(Message("ovos.radio.guide.stations.response", {"stations": [
+        {**station, "id": "dr/p1", "name": "DR P1", "says": ["dr one"]}, {**station, "id": "public/p2", "name": "P2"}, *[{**station, "id": f"dr/{i}", "name": f"R{i}"} for i in range(4)]]}))
+    skill.bus.emit(Message("ovos.radio.guide.programmes.response", {"programmes": {"dr/p1": [[NOON - 60, NOON + 60, "From the house"]]}}))
+    portions = [m.data["stations"] for m in skill.sent if m.msg_type == "ovos.radio.guide.programmes"]
+    assert [len(p) for p in portions] == [4, 2] and portions[0][0] == "dr/p1"
     skill.handle_on(say("what is on dr one"))
     assert skill.said == ["DR P1: From the house, until 13:01."] and skill._lineup()["public/p2"].sender == "The Public"
 
 
 def test_the_house_answers(skill):
-    skill.sent.clear()
-    skill.bus.emit(Message("ovos.radio.guide.get", {}, {"skill_id": skill.skill_id}))      # our own question
-    assert not [m for m in skill.sent if m.msg_type.endswith("get.response")]
     skill._set("own", [{"id": "mine", "name": "Mine", "url": "https://secret.example.org/?token=1"}])
-    skill.bus.emit(Message("ovos.radio.guide.get", {}, {"peers": {"probe": True}}))
-    assert not skill.providers_here["public"].provider.asked
-    skill.bus.emit(Message("ovos.radio.guide.get", {}, {"skill_id": skill.skill_id, "peers": {"from": "emkay"}}))
-    d = [m.data for m in skill.sent if m.msg_type.endswith("get.response")][-1]
+    d = ask(skill, "guide.stations")
     assert [s["id"] for s in d["stations"]] == ["public/p1", "public/p2", "public/p4"] and "secret" not in json.dumps(d)
-    assert d["programmes"]["public/p1"][0] == [NOON - H, NOON + H, "The long talk"]
+    assert not skill.providers_here["public"].provider.asked                        # a probe costs nothing
+    d = ask(skill, "guide.programmes", stations=["public/p1", "own/mine", "nobody"])
+    assert d["programmes"]["public/p1"][0] == [NOON - H, NOON + H, "The long talk"] and d["programmes"]["nobody"] == [] and len(d["programmes"]) == 2
+
+
+def test_a_device_that_can_read_for_itself_asks_no_house(skill):
+    skill.sent.clear()
+    skill._ask_house()
+    assert not skill.sent

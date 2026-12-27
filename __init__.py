@@ -43,9 +43,9 @@ from .provider import ENTRY_POINT, Programme, RadioProvider, Station, fetch, fit
 
 BUS = "ovos.radio."
 #: what the skill in the house is asked by the one on an Emkay (lent by ovos-PHAL-plugin-peers)
-HOUSE = BUS + "guide.get"
-#: seconds the house may take: it may have to ask its sources first
-HOUSE_ANSWERS = 45
+HOUSE = BUS + "guide."
+#: the programmes of so many stations in one message: what goes between two devices must stay small
+PORTION = 4
 #: the house's programmes are asked for again when they are older than this (seconds)
 HOUSE_STALE = 4 * 3600
 DEFAULTS = {
@@ -106,6 +106,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._providers = {}                     # name -> provider
         self._kept = None                        # programmes.Kept
         self._house = {}                         # what the house told: {"made", "stations": [...], "programmes": {id: rows}}
+        self._to_ask = []                        # its stations whose programmes are not asked for yet
         self._playing = None                     # the station the media player plays: its id, or None
         self._playing_name = ""
         self._found = []                         # the last search in the catalogue
@@ -131,8 +132,9 @@ class RadioSkill(OVOSCommonPlaybackSkill):
                          "ovos.pip.uninstall.complete"):
             self.add_event(msg_type, self.handle_installed)
         self.add_event("ovos.peers.changed", lambda m: self._later("house", LEARN, self._ask_house))
-        self.add_event(HOUSE, self.handle_house_asked)
-        self.add_event(HOUSE + ".response", self.handle_house)
+        for kind, handler in (("stations", self.handle_house_stations), ("programmes", self.handle_house_programmes),
+                              ("stations.response", self.handle_house_told), ("programmes.response", self.handle_house_programmes_told)):
+            self.add_event(HOUSE + kind, handler)
         self.gui.register_handler("play", self.handle_screen_play)
         for msg_type, handler in (("stations", self.panel_stations), ("play", self.panel_play), ("station.turn", self.panel_shown),
                                   ("providers", self.panel_providers), ("provider.turn", self.panel_turn),
@@ -286,38 +288,57 @@ class RadioSkill(OVOSCommonPlaybackSkill):
     # -- the house -------------------------------------------------------------------------------
 
     def _ask_house(self):
-        """An Emkay in a browser can't read every source; the radio skill in the house can. The answer comes when it
-        comes, and is kept."""
-        if not self._local_only:
-            self.bus.emit(Message(HOUSE, {}, {"skill_id": self.skill_id}))
+        """An Emkay in a browser can't read every source; the radio skill in the house can. The answers come when they
+        come, and are kept."""
+        if own.BROWSER and not self._local_only:
+            self.bus.emit(Message(HOUSE + "stations", {}, {"skill_id": self.skill_id}))
 
-    def handle_house_asked(self, message):
-        """An Emkay asks (or peers, whether anybody is here). Our own question is not for ourselves."""
-        peers = message.context.get("peers")
-        if not peers and message.context.get("skill_id") == self.skill_id:
-            return
-        if peers and peers.get("probe"):
-            self.bus.emit(message.response({"stations": [], "programmes": {}}))
-            return
-        lineup = {id_: s for id_, s in self._lineup().items() if not id_.startswith(OWN + "/")}
-        rows = self._programmes(self._now(), self._now() + WEEK) or {}
-        today = self._now() - 86400
-        self.bus.emit(message.response({
-            "stations": [{"id": id_, "name": s.name, "sender": s.sender, "url": s.url, "says": s.says, "main": s.main} for id_, s in lineup.items()],
-            "programmes": {id_: [r[:3] for r in rows[id_] if (r[1] or r[0]) > today] for id_ in lineup if rows.get(id_)}}))
+    def handle_house_stations(self, message):
+        """An Emkay asks which stations there are here (or peers, whether anybody answers). In a browser nobody does, so
+        there it is the house that is asked."""
+        if not own.BROWSER:
+            self._reply(message, stations=[
+                {"id": id_, "name": s.name, "sender": s.sender, "url": s.url, "says": s.says, "main": s.main}
+                for id_, s in self._lineup().items() if not id_.startswith(OWN + "/")])
 
-    def handle_house(self, message):
-        if not message.context.get("peers") or not (message.data or {}).get("stations"):
+    def handle_house_programmes(self, message):
+        """... and what a few of them send, for the coming week."""
+        if own.BROWSER:
             return
-        d, before = message.data, [s["id"] for s in self._house.get("stations") or []]
-        self._house = {"made": self._now(), "stations": d["stations"],
-                       "programmes": {id_: [[*r[:3], ""] for r in rows] for id_, rows in (d.get("programmes") or {}).items()}}
+        wanted = [i for i in (message.data or {}).get("stations") or [] if not str(i).startswith(OWN + "/")][:PORTION]
+        rows, since = self._programmes(self._now(), self._now() + WEEK) or {}, self._now() - 3600
+        self._reply(message, programmes={id_: [r[:3] for r in rows.get(id_) or [] if (r[1] or r[0] + 3600) > since] for id_ in wanted})
+
+    def handle_house_told(self, message):
+        """The house's stations: remember them, and ask for their programmes a few at a time."""
+        stations = (message.data or {}).get("stations")
+        if not own.BROWSER or stations is None:
+            return
+        before = [s["id"] for s in self._house.get("stations") or []]
+        ids = [s["id"] for s in stations]
+        self._house = {"made": self._now(), "stations": stations,
+                       "programmes": {i: r for i, r in (self._house.get("programmes") or {}).items() if i in ids}}
+        shown = self._shown(self._lineup())
+        self._to_ask = sorted(ids, key=lambda i: i not in shown)
+        self._ask_more()
+        if ids != before:
+            self._later("learn", LEARN, self._teach)
+
+    def _ask_more(self):
+        now, self._to_ask = self._to_ask[:PORTION], self._to_ask[PORTION:]
+        if now:
+            self.bus.emit(Message(HOUSE + "programmes", {"stations": now}, {"skill_id": self.skill_id}))
+
+    def handle_house_programmes_told(self, message):
+        programmes = (message.data or {}).get("programmes")
+        if not own.BROWSER or programmes is None:
+            return
+        self._house.setdefault("programmes", {}).update({id_: [[*r[:3], ""] for r in rows] for id_, rows in programmes.items()})
         try:
             (Path(self.file_system.path) / "house.json").write_text(json.dumps(self._house, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass
-        if [s["id"] for s in d["stations"]] != before:
-            self._later("learn", LEARN, self._teach)
+        self._ask_more()
 
     # -- texts -----------------------------------------------------------------------------------
 

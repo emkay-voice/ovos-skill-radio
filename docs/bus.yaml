@@ -2,17 +2,25 @@
 # (emkay.ai/technical-manual), format: github.com/emkay-voice/design/blob/main/guide/bus.md
 
 emits:
-  ovos.radio.guide.get:
-    when: the skill starts, and when what the house told is older than four hours – asks the radio skill in the house, lent by peers
+  ovos.radio.guide.stations:
+    when: in a browser, when the skill starts and when what the house told is older than four hours – asks the radio skill in the house, lent by peers
+  ovos.radio.guide.programmes:
+    when: the house told its stations – asks for the programmes of four of them at a time
   ovos.common_play.play:
     when: a station is chosen on the screen or in the control panel, or a recording is asked for – to the media player
   ovos.local_only.status:
     when: the skill starts – asks whether the device keeps to itself
 listens:
-  ovos.radio.guide.get:
-    does: 'tells the stations of the providers here and their programmes for a week, to an Emkay that borrows them. The user''s own stations are not in it'
+  ovos.radio.guide.stations:
+    does: 'not in a browser: tells the stations of the providers here, to an Emkay that borrows them. The user''s own stations are not in it'
     group: read
-    reply: '{stations: [{id, name, sender, url, says, main}], programmes: {id: [[start, end, title]]}}'
+    reply: '{stations: [{id, name, sender, url, says, main}]}'
+  ovos.radio.guide.programmes:
+    does: 'not in a browser: tells what up to four of them send in the coming week'
+    group: read
+    data:
+      stations: their ids
+    reply: '{programmes: {id: [[start, end, title]]}}'
   ovos.common_play.play:
     does: notices which station the media player plays, for "what radio programme is this?"
   ovos.radio.stations:
