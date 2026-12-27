@@ -1,0 +1,100 @@
+# <img src='https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png' card_color='#1B5E20' width='50' height='50' style='vertical-align:bottom'/> Radio
+
+A radio guide you can ask: what is on, when a programme is on and on which station – and then hear it. The stations and
+their programmes come from *providers* you install, or from what you add yourself. Made for [Emkay](https://emkay.ai),
+works on any OpenVoiceOS.
+
+This is an alpha.
+
+## Examples
+
+- "What is on the radio?", "what is on the radio tonight?"
+- "What is on P1?", "what is on P1 tomorrow?", "what is on P1 at 20?"
+- "When is Brinkmanns briks on the radio?" – or just "when is Brinkmanns briks?"
+- "Play P1"
+- "What radio programme is this?", "what comes next on the radio?"
+- "Play the latest episode of Brinkmanns briks" – when a provider has recordings
+- "Which radio stations do you know?"
+
+On a screen you get the whole guide, with a button to hear each station.
+
+## Providers, and why there are any
+
+A radio catalogue, like Radio Browser through
+[ovos-media-provider-pyradios](https://github.com/OpenVoiceOS/ovos-media-provider-pyradios), knows a station's **name and
+address**. That is enough to play it. A provider for this skill knows its **programmes** too: what is on now, and when
+something is on.
+
+| | Finds and plays a station | Knows its programmes |
+|---|---|---|
+| Radio Browser (pyradios) | yes, thousands of them | no |
+| [My radio](https://github.com/emkay-voice/ovos-media-provider-my-radio) | "play the radio" plays yours | no |
+| a provider for this skill | yes, its own | yes |
+
+They work side by side, and you need none of them to use another.
+
+**Each source has its own terms.** Few broadcasters publish their programmes as open data. Some say nothing about it, some
+let you use them under conditions, some keep the rights. That is why every source is a small package of its own, and why
+none of them is in the skill. A provider with something to accept is **off until you turn it on**: the control panel shows
+its terms first, and you judge yourself whether it is all right for you.
+
+| Provider | Stations | |
+|---|---|---|
+| [ovos-radio-provider-dr](https://github.com/emkay-voice/ovos-radio-provider-dr) | Danmarks Radio, P1 to P8 | you turn it on yourself |
+
+To make one: [docs/providers.md](https://github.com/emkay-voice/ovos-skill-radio/blob/main/docs/providers.md).
+
+## Your own stations and your own guide
+
+In the control panel, under *Music → Radio*:
+
+- **Find a station** at [radio-browser.info](https://www.radio-browser.info), and add it.
+- **Add one by its address**, or a list of them (M3U).
+- **Your own radio guide:** the address of an XMLTV file. The stations in it are matched by name.
+
+A station of your own with the same name as one in a guide, "P1" or "DR P1", gets its programmes.
+
+## How it is played
+
+Everything goes through OpenVoiceOS' media player (OCP): "play P1", the buttons on the screen, and recordings. So "pause",
+"stop" and the volume are the same as for music, and My radio remembers the station. The skill never plays anything itself.
+
+## Questions it leaves alone
+
+"When is Christmas?" and "when is the bus?" look just like "when is Brinkmanns briks?". So the skill only takes a sentence
+that says "radio" or the name of a station. The others it answers through common query, together with every other skill, and
+only when it knows a programme of that name.
+
+## In a browser, and in the house
+
+Emkay in a browser can't read every source: a website must allow other pages to read it. With an Emkay Home, the radio skill in
+the house reads them instead, and your Emkays borrow its guide through
+[ovos-PHAL-plugin-peers](https://github.com/emkay-voice/ovos-PHAL-plugin-peers). Your own stations are not passed on.
+
+## Privacy
+
+The guide is read a few times a day at most and kept on the device; then the source sees the device's internet address, but
+not what you ask. A station you hear sees the address too. A search at radio-browser.info sends the name you typed. When Emkay
+keeps to the device ("local only"), nothing is read or played.
+
+## Languages
+
+ca-ES, da-DK, de-DE, en-US, es-ES, eu-ES, fr-FR, gl-ES, it-IT, nb-NO, nl-NL, pt-BR, pt-PT, sv-SE. Everything except English and Danish
+is machine translated and not checked by native speakers – corrections are very welcome.
+
+## Category
+
+**Media**
+
+## Tags
+
+#radio #radioguide #music #news #emkay
+
+## Questions and ideas
+
+Ask, share an idea or show what you made in [Store & Skills](https://github.com/orgs/emkay-voice/discussions/categories/store-skills) in Emkay's discussions – reading needs no account. Something that doesn't work goes in this repo's [issues](https://github.com/emkay-voice/ovos-skill-radio/issues).
+
+## License
+
+Apache-2.0. Made by [emkay-voice](https://github.com/emkay-voice), maintained by Andreas Lorensen. That is the skill; the
+programmes and what is sent belong to the stations.

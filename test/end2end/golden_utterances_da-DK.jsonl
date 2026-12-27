@@ -1,0 +1,20 @@
+{"utterance": "hvad er der i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "hvad sender radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "hvad er der i radioen i aften", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "vis radioprogrammet", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "vis radioprogrammet for i aften", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "hvornår er der matinee i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "hvornår er matinee i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "hvornår kommer matinee i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "hvornår er næste matinee i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "hvornår sendes matinee i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "hvilket radioprogram er det her", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hvad hedder radioprogrammet", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hvad er det jeg hører i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hvilket program er der i radioen nu", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hvad kommer bagefter i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "hvad er det næste i radioen", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "spil seneste udgave af matinee", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "hvilke radiostationer kender du", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "hvilke radiostationer er der", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "nævn radiostationerne", "lang": "da-DK", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

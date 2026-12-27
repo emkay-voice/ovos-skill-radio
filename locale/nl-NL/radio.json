@@ -1,0 +1,63 @@
+{
+ "say": {
+  "until": "{station}: {title}, tot {time}.",
+  "is_on": "{station}: {title}.",
+  "then": "Om {time}: {title}.",
+  "station_at": "{station} om {time}: {title}.",
+  "when": "{title} is op {station}, {time}.",
+  "now_when": "{title} is nu op {station}, tot {time}.",
+  "not_found": "Ik kan {title} de komende dagen niet vinden op de radio.",
+  "unknown": "Ik ken de programma's van {station} niet.",
+  "no_guide": "Ik ken nog geen radioprogramma's. Je kunt in het configuratiescherm een aanbieder aanzetten.",
+  "nothing_on": "Ik weet niets wat er dan te horen is.",
+  "no_stations": "De radio heeft nog geen zenders. Je kunt ze in het configuratiescherm toevoegen.",
+  "list": "Ik ken deze zenders: {list}.",
+  "not_playing": "Dat programma ken ik niet. Er speelt geen zender die ik ken.",
+  "no_latest": "Ik kan geen aflevering van {title} vinden om af te spelen.",
+  "local_only": "Ik blijf nu op dit apparaat, en de radio komt van internet.",
+  "and": "en"
+ },
+ "screen": {
+  "now": "Nu",
+  "hear": "Luisteren",
+  "own": "Door jou toegevoegd",
+  "house": "Van het huis"
+ },
+ "days": {
+  "tonight": [
+   "vanavond"
+  ],
+  "evening": [
+   "avond"
+  ],
+  "tomorrow": [
+   "morgen"
+  ],
+  "weekdays": [
+   [
+    "maandag"
+   ],
+   [
+    "dinsdag"
+   ],
+   [
+    "woensdag"
+   ],
+   [
+    "donderdag"
+   ],
+   [
+    "vrijdag"
+   ],
+   [
+    "zaterdag"
+   ],
+   [
+    "zondag"
+   ]
+  ],
+  "trailing": [
+   "op"
+  ]
+ }
+}

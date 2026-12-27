@@ -1,0 +1,16 @@
+{"utterance": "qué hay en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "qué ponen en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "qué hay en la radio esta noche", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "muestra la programación de la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "muestra la programación de la radio esta noche", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "cuándo ponen matinee en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "cuándo echan matinee en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "a qué hora ponen matinee en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "qué programa de radio es este", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "cómo se llama este programa de radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "qué estoy escuchando en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "qué viene después en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "qué ponen después en la radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "pon el último episodio de matinee", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "qué emisoras de radio conoces", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "di las emisoras de radio", "lang": "es-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

@@ -1,0 +1,16 @@
+{"utterance": "was läuft im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "was kommt im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "was läuft heute abend im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "zeig das radioprogramm", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "zeig das radioprogramm für heute abend", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "wann läuft matinee im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "wann kommt matinee im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "um wie viel uhr läuft matinee im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "welche radiosendung ist das", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "wie heißt die radiosendung", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "was höre ich gerade im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "was kommt danach im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "was kommt als nächstes im radio", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "spiele die neueste folge von matinee", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "welche radiosender kennst du", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "nenne die radiosender", "lang": "de-DE", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Radio",
+ "description": "Pregunta que hai na radio, cando botan un programa e en que emisora, e escóitao. As emisoras e os seus programas veñen de provedores que instalas ou engades ti.",
+ "examples": [
+  "que hai na radio",
+  "que botan en Radio Galega esta noite",
+  "cando botan as noticias na radio",
+  "que programa de radio é este"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

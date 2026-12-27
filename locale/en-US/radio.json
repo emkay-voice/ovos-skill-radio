@@ -1,0 +1,64 @@
+{
+ "say": {
+  "until": "{station}: {title}, until {time}.",
+  "is_on": "{station}: {title}.",
+  "then": "At {time}: {title}.",
+  "station_at": "{station} at {time}: {title}.",
+  "when": "{title} is on {station}, {time}.",
+  "now_when": "{title} is on {station} now, until {time}.",
+  "not_found": "I can't find {title} on the radio in the coming days.",
+  "unknown": "I don't know the programmes of {station}.",
+  "no_guide": "I don't know any radio programmes yet. You can turn on a provider in the control panel.",
+  "nothing_on": "I don't know of anything on then.",
+  "no_stations": "The radio has no stations yet. You can add some in the control panel.",
+  "list": "I know these stations: {list}.",
+  "not_playing": "I don't know that programme. No station I know is playing.",
+  "no_latest": "I can't find an episode of {title} to play.",
+  "local_only": "I am keeping to this device right now, and the radio comes from the internet.",
+  "and": "and"
+ },
+ "screen": {
+  "now": "On now",
+  "hear": "Listen",
+  "own": "Added by you",
+  "house": "From the house"
+ },
+ "days": {
+  "tonight": [
+   "tonight"
+  ],
+  "evening": [
+   "this evening",
+   "evening"
+  ],
+  "tomorrow": [
+   "tomorrow"
+  ],
+  "weekdays": [
+   [
+    "monday"
+   ],
+   [
+    "tuesday"
+   ],
+   [
+    "wednesday"
+   ],
+   [
+    "thursday"
+   ],
+   [
+    "friday"
+   ],
+   [
+    "saturday"
+   ],
+   [
+    "sunday"
+   ]
+  ],
+  "trailing": [
+   "on"
+  ]
+ }
+}

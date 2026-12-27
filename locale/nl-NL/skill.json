@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Radio",
+ "description": "Vraag wat er op de radio is, wanneer een programma komt en op welke zender, en luister ernaar. De zenders en hun programma's komen van aanbieders die je installeert of zelf toevoegt.",
+ "examples": [
+  "wat is er op de radio",
+  "wat is er vanavond op NPO Radio 1",
+  "wanneer is Vroege Vogels op de radio",
+  "welk radioprogramma is dit"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

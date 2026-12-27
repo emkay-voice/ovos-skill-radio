@@ -1,0 +1,16 @@
+{"utterance": "o que está a dar na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "o que há na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "o que está a dar na rádio esta noite", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "mostra a programação da rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "mostra a programação da rádio de esta noite", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "quando passa matinee na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "quando dá matinee na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "a que horas passa matinee na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "que programa de rádio é este", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "como se chama este programa de rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "o que estou a ouvir na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "o que vem depois na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "o que passa a seguir na rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "toca o último episódio de matinee", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "que estações de rádio conheces", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "diz as estações de rádio", "lang": "pt-PT", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

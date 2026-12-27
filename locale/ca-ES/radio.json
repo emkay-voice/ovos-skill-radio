@@ -1,0 +1,63 @@
+{
+ "say": {
+  "until": "{station}: {title}, fins a les {time}.",
+  "is_on": "{station}: {title}.",
+  "then": "A les {time}: {title}.",
+  "station_at": "{station} a les {time}: {title}.",
+  "when": "{title} s'emet a {station}, {time}.",
+  "now_when": "{title} és ara a {station}, fins a les {time}.",
+  "not_found": "No trobo {title} a la ràdio els pròxims dies.",
+  "unknown": "No conec la programació de {station}.",
+  "no_guide": "Encara no conec cap programa de ràdio. Pots activar un proveïdor al tauler de control.",
+  "nothing_on": "No sé de res que s'emeti aleshores.",
+  "no_stations": "La ràdio encara no té emissores. Pots afegir-ne al tauler de control.",
+  "list": "Conec aquestes emissores: {list}.",
+  "not_playing": "No conec aquest programa. No sona cap emissora que conegui.",
+  "no_latest": "No trobo cap episodi de {title} per reproduir.",
+  "local_only": "Ara no surto d'aquest dispositiu, i la ràdio ve d'internet.",
+  "and": "i"
+ },
+ "screen": {
+  "now": "Ara",
+  "hear": "Escolta",
+  "own": "Afegida per tu",
+  "house": "De la casa"
+ },
+ "days": {
+  "tonight": [
+   "aquesta nit",
+   "aquest vespre"
+  ],
+  "evening": [
+   "nit",
+   "vespre"
+  ],
+  "tomorrow": [
+   "demà"
+  ],
+  "weekdays": [
+   [
+    "dilluns"
+   ],
+   [
+    "dimarts"
+   ],
+   [
+    "dimecres"
+   ],
+   [
+    "dijous"
+   ],
+   [
+    "divendres"
+   ],
+   [
+    "dissabte"
+   ],
+   [
+    "diumenge"
+   ]
+  ],
+  "trailing": []
+ }
+}

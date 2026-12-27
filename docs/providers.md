@@ -1,0 +1,47 @@
+# Making a provider
+
+A provider is a Python package with an entry point in `ovos.radio.provider`. Call it `ovos-radio-provider-<name>`: one for a
+broadcaster, or for a country's.
+
+```toml
+[project.entry-points."ovos.radio.provider"]
+village = "ovos_radio_provider_village:VillageProvider"
+```
+
+```python
+from ovos_skill_radio.provider import Programme, RadioProvider, Station, fetch
+
+
+class VillageProvider(RadioProvider):
+    name = "village"             # the same as the entry point
+    title = "Our village"        # shown in the control panel
+    why = "Our own station; the programmes are free to use."
+    days = 7                     # one file holds the week
+
+    def stations(self, lang, country):
+        return [Station(id="fm", name="Village FM", sender="The village radio", url="https://radio.example.org/fm.mp3",
+                        says=["the village radio"], site="https://radio.example.org")]
+
+    def programmes(self, start, end, stations):
+        rows = read(fetch("https://radio.example.org/week.json"))      # your own reading of it
+        return {"fm": [Programme(start=r.start, end=r.end, title=r.title, about=r.about) for r in rows]}
+```
+
+- **Read the source's terms first**, and write in the README what they say and where they stand. When they keep rights, set
+  conditions, or say nothing clear, put that in `terms`: `{"en-US": "…", "da-DK": "…"}`. The provider is then off until the user has
+  read it and turned it on. When a source says no, don't make it.
+- **Only what is public.** No keys taken from somebody's app, no login, no way around a block.
+- **Times, titles and a line about it** are enough. Don't copy pictures and long texts, and don't put the programmes on the net again
+  unless the source allows it.
+- **`programmes()` is asked for `days` at a time** and the answer is kept: today's for six hours, later days' for twenty. You need no
+  cache of your own. When there is no answer, raise the error; the source is then left alone for ten minutes.
+- **`stations()` must not ask the net**; it is called often. A source that is only for one country gives `[]` in others.
+- **`main=False`** is for regional stations: "what is on P4 Fyn" works, but they aren't in "what is on the radio" until the user
+  adds them.
+- **`latest()`** is for sources whose recordings may be played by others, for instance a podcast feed.
+- **In a browser** a source must allow other pages to read it (CORS), and a stream must be https. If the programmes can't be read there,
+  the skill in the house lends them.
+
+Times are seconds since 1970 (UTC). The whole contract is in
+[provider.py](https://github.com/emkay-voice/ovos-skill-radio/blob/main/provider.py), and
+[ovos-radio-provider-dr](https://github.com/emkay-voice/ovos-radio-provider-dr) is one to look at.

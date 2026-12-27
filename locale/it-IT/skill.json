@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Radio",
+ "description": "Chiedi cosa c'è alla radio, quando va in onda un programma e su quale stazione, e ascoltalo. Le stazioni e i loro programmi vengono da fornitori che installi o aggiungi tu.",
+ "examples": [
+  "cosa c'è alla radio",
+  "cosa danno su Rai Radio 1 stasera",
+  "quando danno il giornale radio alla radio",
+  "che programma radio è questo"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

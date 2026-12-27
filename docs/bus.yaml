@@ -1,0 +1,86 @@
+# The bus messages this repo sends and hears – read by the Emkay technical manual
+# (emkay.ai/technical-manual), format: github.com/emkay-voice/design/blob/main/guide/bus.md
+
+emits:
+  ovos.radio.guide.get:
+    when: the skill starts, and when what the house told is older than four hours – asks the radio skill in the house, lent by peers
+  ovos.common_play.play:
+    when: a station is chosen on the screen or in the control panel, or a recording is asked for – to the media player
+  ovos.local_only.status:
+    when: the skill starts – asks whether the device keeps to itself
+listens:
+  ovos.radio.guide.get:
+    does: 'tells the stations of the providers here and their programmes for a week, to an Emkay that borrows them. The user''s own stations are not in it'
+    group: read
+    reply: '{stations: [{id, name, sender, url, says, main}], programmes: {id: [[start, end, title]]}}'
+  ovos.common_play.play:
+    does: notices which station the media player plays, for "what radio programme is this?"
+  ovos.radio.stations:
+    does: 'control panel: the stations and what is on now'
+    group: read
+    reply: '{items: [{id, name, sender, now, plays, on}]}'
+  ovos.radio.play:
+    does: 'control panel: plays a station, through the media player'
+    group: control
+    data:
+      id: provider/station
+    reply: '{playing} or {error}'
+  ovos.radio.station.turn:
+    does: 'control panel: takes a station into or out of "what is on the radio"'
+    group: admin
+    data:
+      id: provider/station
+    reply: '{on}'
+  ovos.radio.providers:
+    does: 'control panel: the providers installed, and the terms of those not turned on yet'
+    group: read
+    reply: '{items: [{id, name, about, on, ask, can}]}'
+  ovos.radio.provider.turn:
+    does: 'control panel: turns a provider on or off. For one with terms, on means the user has read them'
+    group: admin
+    data:
+      id: the provider
+    reply: '{on}'
+  ovos.radio.find:
+    does: 'control panel: looks for stations by name at radio-browser.info'
+    group: admin
+    data:
+      name: the station's name
+    reply: '{found} or {error}'
+  ovos.radio.found:
+    does: 'control panel: what the last search found'
+    group: read
+    reply: '{items: [{id, name, more}]}'
+  ovos.radio.found.add:
+    does: 'control panel: adds one of them to the user''s own'
+    group: admin
+    data:
+      id: its address
+    reply: '{added} or {error}'
+  ovos.radio.own.list:
+    does: 'control panel: the user''s own stations'
+    group: admin
+    reply: '{items: [{id, name, url}]}'
+  ovos.radio.own.add:
+    does: 'control panel: adds a stream, or a list of them'
+    group: admin
+    data:
+      name: what the user calls it
+      link: its address
+    reply: '{added} or {error}'
+  ovos.radio.own.remove:
+    does: 'control panel: removes one'
+    group: admin
+    data:
+      id: the station
+    reply: '{removed}'
+  ovos.radio.settings:
+    does: 'control panel: the address of the user''s own guide'
+    group: admin
+    reply: '{xmltv}'
+  ovos.radio.settings.save:
+    does: 'control panel: saves it'
+    group: admin
+    data:
+      xmltv: https address of an XMLTV file, or empty
+    reply: '{saved} or {error}'

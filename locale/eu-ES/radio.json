@@ -1,0 +1,61 @@
+{
+ "say": {
+  "until": "{station}: {title}, {time} arte.",
+  "is_on": "{station}: {title}.",
+  "then": "{time}: {title}.",
+  "station_at": "{station}, {time}: {title}.",
+  "when": "{title} {station} katean emango dute, {time}.",
+  "now_when": "{title} orain ematen ari dira {station} katean, {time} arte.",
+  "not_found": "Ez dut {title} aurkitzen irratian hurrengo egunetan.",
+  "unknown": "Ez dut {station} katearen programazioa ezagutzen.",
+  "no_guide": "Oraindik ez dut irratsaiorik ezagutzen. Kontrol-panelean hornitzaile bat piztu dezakezu.",
+  "nothing_on": "Ez dakit ezer orduan ematen dutenik.",
+  "no_stations": "Irratiak ez du katerik oraindik. Kontrol-panelean gehi ditzakezu.",
+  "list": "Kate hauek ezagutzen ditut: {list}.",
+  "not_playing": "Ez dut irratsaio hori ezagutzen. Ez da nik ezagutzen dudan katerik jotzen ari.",
+  "no_latest": "Ez dut {title} saioaren atalik aurkitzen jartzeko.",
+  "local_only": "Orain gailu honetan geratzen naiz, eta irratia internetetik dator.",
+  "and": "eta"
+ },
+ "screen": {
+  "now": "Orain",
+  "hear": "Entzun",
+  "own": "Zuk gehitua",
+  "house": "Etxetik"
+ },
+ "days": {
+  "tonight": [
+   "gaur gauean"
+  ],
+  "evening": [
+   "gauean"
+  ],
+  "tomorrow": [
+   "bihar"
+  ],
+  "weekdays": [
+   [
+    "astelehenean"
+   ],
+   [
+    "asteartean"
+   ],
+   [
+    "asteazkenean"
+   ],
+   [
+    "ostegunean"
+   ],
+   [
+    "ostiralean"
+   ],
+   [
+    "larunbatean"
+   ],
+   [
+    "igandean"
+   ]
+  ],
+  "trailing": []
+ }
+}

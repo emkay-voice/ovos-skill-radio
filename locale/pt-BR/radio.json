@@ -1,0 +1,64 @@
+{
+ "say": {
+  "until": "{station}: {title}, até às {time}.",
+  "is_on": "{station}: {title}.",
+  "then": "Às {time}: {title}.",
+  "station_at": "{station} às {time}: {title}.",
+  "when": "{title} passa em {station}, {time}.",
+  "now_when": "{title} está agora em {station}, até às {time}.",
+  "not_found": "Não encontro {title} na rádio nos próximos dias.",
+  "unknown": "Não conheço a programação de {station}.",
+  "no_guide": "Ainda não conheço nenhum programa de rádio. Você pode ativar um fornecedor no painel de controle.",
+  "nothing_on": "Não sei de nada que passe a essa hora.",
+  "no_stations": "A rádio ainda não tem estações. Você pode adicionar algumas no painel de controle.",
+  "list": "Conheço estas estações: {list}.",
+  "not_playing": "Não conheço esse programa. Nenhuma estação que conheço está tocando.",
+  "no_latest": "Não encontro nenhum episódio de {title} para tocar.",
+  "local_only": "Agora não saio deste dispositivo, e a rádio vem da internet.",
+  "and": "e"
+ },
+ "screen": {
+  "now": "Agora",
+  "hear": "Ouvir",
+  "own": "Adicionada por você",
+  "house": "Da casa"
+ },
+ "days": {
+  "tonight": [
+   "esta noite",
+   "hoje à noite"
+  ],
+  "evening": [
+   "noite"
+  ],
+  "tomorrow": [
+   "amanhã"
+  ],
+  "weekdays": [
+   [
+    "segunda feira"
+   ],
+   [
+    "terça feira"
+   ],
+   [
+    "quarta feira"
+   ],
+   [
+    "quinta feira"
+   ],
+   [
+    "sexta feira"
+   ],
+   [
+    "sábado"
+   ],
+   [
+    "domingo"
+   ]
+  ],
+  "trailing": [
+   "na"
+  ]
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Radio",
+ "description": "Pregunta qué hay en la radio, cuándo ponen un programa y en qué emisora, y escúchalo. Las emisoras y sus programas vienen de proveedores que instalas o añades tú.",
+ "examples": [
+  "qué hay en la radio",
+  "qué ponen en Radio Clásica esta noche",
+  "cuándo ponen las noticias en la radio",
+  "qué programa de radio es este"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

@@ -1,0 +1,62 @@
+{
+ "say": {
+  "until": "{station}: {title}, fino alle {time}.",
+  "is_on": "{station}: {title}.",
+  "then": "Alle {time}: {title}.",
+  "station_at": "{station} alle {time}: {title}.",
+  "when": "{title} va in onda su {station}, {time}.",
+  "now_when": "{title} è in onda ora su {station}, fino alle {time}.",
+  "not_found": "Non trovo {title} alla radio nei prossimi giorni.",
+  "unknown": "Non conosco i programmi di {station}.",
+  "no_guide": "Non conosco ancora nessun programma radio. Puoi attivare un fornitore nel pannello di controllo.",
+  "nothing_on": "Non so di niente in onda a quell'ora.",
+  "no_stations": "La radio non ha ancora stazioni. Puoi aggiungerne nel pannello di controllo.",
+  "list": "Conosco queste stazioni: {list}.",
+  "not_playing": "Non conosco quel programma. Non sta suonando nessuna stazione che conosco.",
+  "no_latest": "Non trovo una puntata di {title} da riprodurre.",
+  "local_only": "Ora non esco da questo dispositivo, e la radio arriva da internet.",
+  "and": "e"
+ },
+ "screen": {
+  "now": "Ora in onda",
+  "hear": "Ascolta",
+  "own": "Aggiunta da te",
+  "house": "Dalla casa"
+ },
+ "days": {
+  "tonight": [
+   "stasera",
+   "questa sera"
+  ],
+  "evening": [
+   "sera"
+  ],
+  "tomorrow": [
+   "domani"
+  ],
+  "weekdays": [
+   [
+    "lunedì"
+   ],
+   [
+    "martedì"
+   ],
+   [
+    "mercoledì"
+   ],
+   [
+    "giovedì"
+   ],
+   [
+    "venerdì"
+   ],
+   [
+    "sabato"
+   ],
+   [
+    "domenica"
+   ]
+  ],
+  "trailing": []
+ }
+}

@@ -1,0 +1,15 @@
+{"utterance": "qu'est-ce qu'il y a à la radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "que passe à la radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "qu'est-ce qu'il y a à la radio ce soir", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "montre le programme radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "montre le programme radio de ce soir", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "quand passe matinee à la radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "à quelle heure passe matinee à la radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "quelle est cette émission de radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "comment s'appelle cette émission de radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "qu'est-ce que j'écoute à la radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "qu'est-ce qui vient ensuite à la radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "que passe après à la radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "joue le dernier épisode de matinee", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "quelles stations de radio connais-tu", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "énumère les stations de radio", "lang": "fr-FR", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

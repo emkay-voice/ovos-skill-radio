@@ -1,0 +1,16 @@
+{"utterance": "zer dago irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "zer ematen dute irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "zer dago irratian gaur gauean", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "erakutsi irratiko programazioa", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "erakutsi irratiko programazioa gaur gauean", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "noiz ematen dute matinee irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "noiz da matinee irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "zer ordutan ematen dute matinee irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "zein irratsaio da hau", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "nola du izena irratsaio honek", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "zer entzuten ari naiz irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "zer dator gero irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "zer da hurrengoa irratian", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "jarri matinee saioaren azken atala", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "zein irrati kate ezagutzen dituzu", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "esan irrati kateak", "lang": "eu-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

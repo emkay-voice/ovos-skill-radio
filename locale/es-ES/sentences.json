@@ -1,0 +1,13 @@
+{
+ "on": [
+  "qué hay en {N}",
+  "qué ponen en {N}",
+  "qué hay en {N} (esta noche|mañana|el lunes|el martes|el miércoles|el jueves|el viernes|el sábado|el domingo)",
+  "qué ponen en {N} (esta noche|mañana|el lunes|el martes|el miércoles|el jueves|el viernes|el sábado|el domingo)",
+  "qué hay en {N} a las {hour}"
+ ],
+ "asked": [
+  "cuándo (ponen|echan|es) (el próximo episodio de |){programme}",
+  "a qué hora (ponen|es) {programme}"
+ ]
+}

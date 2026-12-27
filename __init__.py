@@ -1,0 +1,748 @@
+# Copyright 2026 emkay-voice
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""A radio guide one can ask, and the stations to go with it. It has no stations of its own: they come from providers
+(small packages, see provider.py), from the user, and from the house. Playing them is OVOS' media player's (OCP).
+
+A sentence with "radio" or a station's name in it is ours. "When is Brinkmanns briks?" may be about anything, so that is
+answered through common query, and only when there is such a programme. See README.md.
+"""
+import datetime
+import html
+import json
+import re
+import threading
+import time
+from difflib import SequenceMatcher
+from pathlib import Path
+
+from ovos_broadcast_guide import (after, asked, clock, day_said, key, midnight, named, norm, on_between, on_now, read_xmltv,
+                                  said_as, search, strip_days, sure, window)
+from ovos_bus_client.message import Message
+from ovos_utils import classproperty
+from ovos_utils.ocp import MediaEntry, MediaType, PlaybackType
+from ovos_utils.process_utils import RuntimeRequirements
+from ovos_workshop.decorators import common_query, intent_handler
+from ovos_workshop.decorators.ocp import ocp_search
+from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
+
+from . import own
+from .programmes import Kept
+from .provider import ENTRY_POINT, Programme, RadioProvider, Station, fetch, fits
+
+BUS = "ovos.radio."
+#: what the skill in the house is asked by the one on an Emkay (lent by ovos-PHAL-plugin-peers)
+HOUSE = BUS + "guide.get"
+#: seconds the house may take: it may have to ask its sources first
+HOUSE_ANSWERS = 45
+#: the house's programmes are asked for again when they are older than this (seconds)
+HOUSE_STALE = 4 * 3600
+DEFAULTS = {
+    "off": [],              # providers the user has turned off
+    "accepted": [],         # providers with terms, that the user has read and turned on
+    "providers": {},        # each provider's own settings
+    "own": [],              # the user's own stations: {"id", "name", "url"}
+    "shown": {},            # {"provider/station": in the guide or not}, where the user has chosen
+    "xmltv": "",            # an XMLTV address of the user's own
+}
+OWN, XMLTV = "own", "xmltv"
+#: seconds before new stations' names are learned, and before the programmes are fetched the first time
+LEARN, FIRST = 1, 30
+WEEK = 7 * 86400
+#: the hours meant by a day alone, "on Friday"
+DAY = (6, 24 - 1 / 60)
+#: shorter programmes than this are left out when a day is told: the news every hour (seconds)
+SHORT = 12 * 60
+#: a title said on so many stations at once is told once: a regional station's shared programmes
+MOST_SAID = 4
+MEDIA = [MediaType.GENERIC, MediaType.RADIO, MediaType.AUDIO]
+
+
+def installed_providers():
+    from importlib.metadata import entry_points
+    return {e.name: e for e in entry_points(group=ENTRY_POINT)}
+
+
+class Listing(RadioProvider):
+    """The user's own programme guide, an XMLTV file: the programmes of the stations in it, by name."""
+    days = 7
+
+    def __init__(self, address, names, get):
+        super().__init__()
+        self.address, self.names, self.get = address, names, get
+
+    def programmes(self, start, end, stations):
+        """`names`: {key: station}"""
+        _, found = read_xmltv(self.get(self.address), set(self.names))
+        return {self.names[key(name)]: [Programme(r[0], r[2], r[1], r[3]) for r in sorted(rows, key=lambda r: r[0]) if start - 86400 < r[0] < end]
+                for name, rows in found.items()}
+
+
+class RadioSkill(OVOSCommonPlaybackSkill):
+
+    @classproperty
+    def runtime_requirements(self):
+        return RuntimeRequirements(
+            internet_before_load=False, network_before_load=False,
+            requires_internet=True, requires_network=True,
+            no_internet_fallback=False, no_network_fallback=False)
+
+    def __init__(self, *args, **kwargs):
+        self._now = time.time                    # the tests use their own
+        self._fetch = fetch
+        self._providers = {}                     # name -> provider
+        self._kept = None                        # programmes.Kept
+        self._house = {}                         # what the house told: {"made", "stations": [...], "programmes": {id: rows}}
+        self._playing = None                     # the station the media player plays: its id, or None
+        self._playing_name = ""
+        self._found = []                         # the last search in the catalogue
+        self._local_only = False
+        self._timers = {}
+        self._taught = {}                        # {intent: the sentences learned}
+        super().__init__(*args, skill_voc_filename="radio", supported_media=MEDIA, **kwargs)
+
+    # -- providers and stations -------------------------------------------------------------
+
+    def initialize(self):
+        self._kept = Kept(Path(self.file_system.path) / "programmes.json", lambda: self._now())
+        try:
+            self._house = json.loads((Path(self.file_system.path) / "house.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        self.add_event("ovos.common_play.play", self.handle_play)
+        for msg_type in ("ovos.common_play.stop", "mycroft.stop"):
+            self.add_event(msg_type, self.handle_stopped)
+        for msg_type in ("ovos.local_only.changed", "ovos.local_only.status.response"):
+            self.add_event(msg_type, self.handle_local_only)
+        for msg_type in ("mycroft.skills.install.complete", "ovos.skills.install.complete", "ovos.pip.install.complete",
+                         "ovos.pip.uninstall.complete"):
+            self.add_event(msg_type, self.handle_installed)
+        self.add_event("ovos.peers.changed", lambda m: self._later("house", LEARN, self._ask_house))
+        self.add_event(HOUSE, self.handle_house_asked)
+        self.add_event(HOUSE + ".response", self.handle_house)
+        self.gui.register_handler("play", self.handle_screen_play)
+        for msg_type, handler in (("stations", self.panel_stations), ("play", self.panel_play), ("station.turn", self.panel_shown),
+                                  ("providers", self.panel_providers), ("provider.turn", self.panel_turn),
+                                  ("find", self.panel_find), ("found", self.panel_found), ("found.add", self.panel_found_add),
+                                  ("own.list", self.panel_own), ("own.add", self.panel_own_add), ("own.remove", self.panel_own_remove),
+                                  ("settings", self.panel_settings), ("settings.save", self.panel_settings_save)):
+            self.add_event(BUS + msg_type, handler)
+        self._load_providers()
+        self._teach()
+        self.bus.emit(Message("ovos.local_only.status"))
+        self._later("house", LEARN, self._ask_house)
+        if not own.BROWSER:                      # there one thing happens at a time, and it is asked when it is needed
+            self._later("first", FIRST, self._refresh)
+
+    def _load_providers(self):
+        """The providers installed now; those here already stay as they are."""
+        have = installed_providers()
+        for name in [n for n in self._providers if n not in have]:
+            self._providers.pop(name).shutdown()
+        for name, entry in have.items():
+            if name in self._providers:
+                continue
+            try:
+                kept = dict(self._get("providers").get(name) or {})
+                self._providers[name] = entry.load()(bus=self.bus, settings=kept, save=lambda n=name, k=kept: self._set(
+                    "providers", {**self._get("providers"), n: dict(k)}))
+            except Exception as e:  # noqa: BLE001 - one bad provider must not take the radio with it
+                self.log.error(f"provider {name} can't be loaded: {e}")
+
+    def _is_on(self, name):
+        return name in self._get("accepted") if self._providers[name].terms else name not in self._get("off")
+
+    def _later(self, name, seconds, fn):
+        """One timer of each name: more changes at once are answered together."""
+        if name in self._timers:
+            self._timers[name].cancel()
+        timer = threading.Timer(seconds, fn)
+        timer.daemon = True
+        self._timers[name] = timer
+        timer.start()
+        return timer
+
+    def _changed(self):
+        """There are other stations than before. Learning their names can take a while, so the answer goes first."""
+        self._later("learn", LEARN, self._teach)
+        if not own.BROWSER:
+            self._later("first", 2 * LEARN, self._refresh)
+
+    def _refresh(self):
+        """Have the week ready, so that "when is …?" can be answered at once."""
+        if not self._local_only:
+            self._programmes(self._now(), self._now() + WEEK)
+
+    def handle_installed(self, message):
+        before = set(self._providers)
+        self._load_providers()
+        if set(self._providers) != before:
+            self._changed()
+
+    def shutdown(self):
+        for timer in self._timers.values():
+            timer.cancel()
+        for provider in self._providers.values():
+            provider.shutdown()
+
+    def _get(self, name):
+        return self.settings.get(name, DEFAULTS[name])
+
+    def _set(self, name, value):
+        self.settings[name] = value
+        self.settings.store()
+
+    def _country(self):
+        """Where the device is, as "DK". Not known: the language's own country."""
+        city = (self.location or {}).get("city") or {}
+        code = ((city.get("state") or city.get("region") or {}).get("country") or {}).get("code") or ""
+        return (code or self.lang.split("-")[-1]).upper()
+
+    def _lineup(self):
+        """{"provider/station": Station}, in order: the user's own first, then the providers', then what only the house has."""
+        out = {f"{OWN}/{o['id']}": Station(o["id"], o["name"], self._texts()["screen"]["own"], o["url"]) for o in self._get("own")}
+        for name, provider in self._providers.items():
+            if not self._is_on(name):
+                continue
+            try:
+                for station in provider.stations(self.lang, self._country()):
+                    wrong = fits(station)
+                    if wrong:
+                        self.log.warning(f"station {station.id!r} of {name} is left out: {wrong}")
+                    else:
+                        out[f"{name}/{station.id}"] = station
+            except Exception as e:  # noqa: BLE001
+                self.log.error(f"provider {name} has no stations now: {e}")
+        for s in self._house.get("stations") or []:
+            if s["id"] not in out:
+                out[s["id"]] = Station(s["id"], s["name"], s["sender"], s.get("url") or "", s.get("says") or [], main=s.get("main", True))
+        return out
+
+    def _shown(self, lineup):
+        """The stations "what is on the radio" is about."""
+        chosen = self._get("shown")
+        return [id_ for id_, s in lineup.items() if chosen.get(id_, s.main)]
+
+    def _names(self, lineup):
+        """{what one can say: id}"""
+        out = {}
+        for id_, s in lineup.items():
+            for name in [s.name, *s.says]:
+                for said in said_as(name):
+                    out.setdefault(said, id_)
+        return out
+
+    # -- the programmes -----------------------------------------------------------------------
+
+    def _programmes(self, start, end, ask=True):
+        """{"provider/station": rows}, or None when nobody has any. `ask` False: only what is on the device."""
+        ask, zone, lineup, out, nobody = ask and not self._local_only, self._zone(), self._lineup(), {}, True
+        sources = {n: p for n, p in self._providers.items() if self._is_on(n)}
+        if self._get("xmltv"):
+            sources[XMLTV] = Listing(self._get("xmltv"), {key(n): id_ for n, id_ in self._names(lineup).items()}, self._fetch)
+        for name, provider in sources.items():
+            wanted = list(lineup) if name == XMLTV else [id_.partition("/")[2] for id_ in lineup if id_.startswith(name + "/")]
+            rows = self._kept.rows(name, provider, wanted, start, end, zone, ask)
+            if rows is None:
+                if ask and self._kept.error:
+                    self.log.warning(self._kept.error)
+                    self._kept.error = ""
+                continue
+            nobody = False
+            for station, found in rows.items():
+                out[station if name == XMLTV else f"{name}/{station}"] = found
+        for id_, rows in (self._house.get("programmes") or {}).items():
+            nobody = False
+            if not out.get(id_):
+                out[id_] = rows
+        if ask and self._house and self._now() - self._house.get("made", 0) > HOUSE_STALE:
+            self._ask_house()                    # for the next time
+        self._borrow(lineup, out)
+        return None if nobody else out
+
+    def _borrow(self, lineup, out):
+        """A station of the user's own has the programmes of the one of the same name: "DR P1" added from the catalogue."""
+        by_name = {}
+        for id_ in out:
+            for name in ([lineup[id_].name, *lineup[id_].says] if id_ in lineup else []):
+                by_name.setdefault(key(name), id_)
+        for id_, s in lineup.items():
+            if id_ not in out and key(s.name) in by_name:
+                out[id_] = out[by_name[key(s.name)]]
+
+    # -- the house -------------------------------------------------------------------------------
+
+    def _ask_house(self):
+        """An Emkay in a browser can't read every source; the radio skill in the house can. The answer comes when it
+        comes, and is kept."""
+        if not self._local_only:
+            self.bus.emit(Message(HOUSE, {}, {"skill_id": self.skill_id}))
+
+    def handle_house_asked(self, message):
+        """An Emkay asks (or peers, whether anybody is here). Our own question is not for ourselves."""
+        peers = message.context.get("peers")
+        if not peers and message.context.get("skill_id") == self.skill_id:
+            return
+        if peers and peers.get("probe"):
+            self.bus.emit(message.response({"stations": [], "programmes": {}}))
+            return
+        lineup = {id_: s for id_, s in self._lineup().items() if not id_.startswith(OWN + "/")}
+        rows = self._programmes(self._now(), self._now() + WEEK) or {}
+        today = self._now() - 86400
+        self.bus.emit(message.response({
+            "stations": [{"id": id_, "name": s.name, "sender": s.sender, "url": s.url, "says": s.says, "main": s.main} for id_, s in lineup.items()],
+            "programmes": {id_: [r[:3] for r in rows[id_] if (r[1] or r[0]) > today] for id_ in lineup if rows.get(id_)}}))
+
+    def handle_house(self, message):
+        if not message.context.get("peers") or not (message.data or {}).get("stations"):
+            return
+        d, before = message.data, [s["id"] for s in self._house.get("stations") or []]
+        self._house = {"made": self._now(), "stations": d["stations"],
+                       "programmes": {id_: [[*r[:3], ""] for r in rows] for id_, rows in (d.get("programmes") or {}).items()}}
+        try:
+            (Path(self.file_system.path) / "house.json").write_text(json.dumps(self._house, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
+        if [s["id"] for s in d["stations"]] != before:
+            self._later("learn", LEARN, self._teach)
+
+    # -- texts -----------------------------------------------------------------------------------
+
+    def _json(self, name, lang=None):
+        folder = Path(__file__).parent / "locale" / (lang or self.lang)
+        return json.loads(((folder if folder.is_dir() else folder.parent / "en-US") / name).read_text(encoding="utf-8"))
+
+    def _texts(self, lang=None):
+        return self._json("radio.json", lang)
+
+    def _say(self, name, **values):
+        self.speak(self._texts()["say"][name].format(**values))
+
+    def _teach(self):
+        """The sentences with a station's name in them: they are written when the stations are known."""
+        names = [n for n in self._names(self._lineup()) if n]
+        try:
+            lines = json.loads((Path(__file__).parent / "locale" / self.lang / "sentences.json").read_text(encoding="utf-8"))["on"]
+        except OSError:
+            return
+        text = "\n".join(line.replace("{N}", "(" + "|".join(names) + ")") for line in lines) if names else ""
+        known = self._taught.get("on")
+        if not names or text == known:
+            return
+        file = Path(self.file_system.path) / f"{self.lang}.on.intent"
+        file.write_text(text + "\n", encoding="utf-8")
+        topic = f"{self.skill_id}:on.intent"
+        try:
+            from ovos_workshop.skills.ovos import canonical_intent_topic
+            topic = canonical_intent_topic(topic)
+        except ImportError:
+            pass
+        if known is not None:
+            self.intent_service.remove_intent("on.intent")
+        self.intent_service.register_padatious_intent(topic, str(file), self.lang)
+        if known is None:
+            self.add_event(topic, self.handle_on, "mycroft.skill.handler", activation=True, is_intent=True)
+        self._taught["on"] = text
+
+    def _hour12(self):
+        return self.config_core.get("time_format", "full") == "half"
+
+    def _zone(self):
+        try:
+            from zoneinfo import ZoneInfo
+            return ZoneInfo(((self.location or {}).get("timezone") or {}).get("code") or "UTC")
+        except Exception:  # noqa: BLE001 - no time zones on the device
+            return datetime.timezone.utc
+
+    def _clock(self, when):
+        return clock(when, self._zone(), self._hour12())
+
+    # -- through OCP -----------------------------------------------------------------------------
+
+    def _entry(self, url, title, by="", sure_=100, media=MediaType.RADIO):
+        return MediaEntry(uri=url, title=title, artist=by, match_confidence=sure_, skill_id=self.skill_id, media_type=media,
+                          playback=PlaybackType.AUDIO, skill_icon=self.skill_icon)
+
+    @ocp_search()
+    def search_radio(self, phrase, media_type):
+        """"Play P1": a station here, by its name. Anything else is the catalogues'."""
+        if media_type not in MEDIA or self._local_only:
+            return
+        said, lineup, best = norm(phrase), self._lineup(), {}
+        words = sorted((norm(v) for v in self._voc()), key=len, reverse=True)
+        bare = next((said[len(w):].strip() for w in words if said.startswith(w + " ")), said)
+        for name, id_ in self._names(lineup).items():
+            alike = max(float(x == name) if len(name) < 5 else SequenceMatcher(None, x, name).ratio() for x in {said, bare})
+            if lineup[id_].url and alike >= 0.9 and alike > best.get(id_, 0):
+                best[id_] = alike
+        for id_, alike in best.items():
+            yield self._entry(lineup[id_].url, lineup[id_].name, lineup[id_].sender, round(alike * 100))
+
+    def _voc(self):
+        folder = Path(__file__).parent / "locale" / self.lang
+        file = (folder if folder.is_dir() else folder.parent / "en-US") / "radio.voc"
+        return [w for w in file.read_text(encoding="utf-8").splitlines() if w]
+
+    def _play(self, id_):
+        """Screen and panel go the same way as "play …"."""
+        s = self._lineup().get(id_)
+        if not s or not s.url or self._local_only:
+            return False
+        self.play_media(self._entry(s.url, s.name, s.sender).as_dict)
+        return True
+
+    def handle_play(self, message):
+        """The media player starts something: is it a station we know, whoever found it?"""
+        media = message.data.get("media") or {}
+        lineup, uri, title = self._lineup(), media.get("uri") or "", media.get("title") or ""
+        self._playing_name = title if media.get("media_type") == MediaType.RADIO else ""
+        self._playing = next((id_ for id_, s in lineup.items() if s.url and s.url == uri), None) or \
+            {key(n): id_ for n, id_ in reversed(self._names(lineup).items())}.get(key(title))
+
+    def handle_stopped(self, message):
+        self._playing, self._playing_name = None, ""
+
+    def handle_screen_play(self, message):
+        self._play((message.data or {}).get("station"))
+
+    def handle_local_only(self, message):
+        """Emkay's "local only": nothing may leave the device."""
+        self._local_only = bool(message.data.get("enabled"))
+
+    # -- what is on ----------------------------------------------------------------------------------
+
+    def _have(self, start, end):
+        """The programmes, or None after having said why there are none."""
+        lineup = self._lineup()
+        if not lineup:
+            self._say("no_guide" if any(p.terms for p in self._providers.values()) else "no_stations")
+            return None
+        found = self._programmes(start, end)
+        if not found:
+            self._say("local_only" if self._local_only else "no_guide")
+            return None
+        return found
+
+    def _hour(self, utterance, station=""):
+        """The time in "what is on P1 at 8", or None. `station`: its name, which may have a number in it."""
+        said = norm(utterance).replace(norm(station), " ") if station else norm(utterance)
+        m = re.search(r"\b([01]?\d|2[0-3])(?: ([0-5]\d))?\b", said)
+        if not m:
+            return None
+        hour, zone = int(m[1]) + int(m[2] or 0) / 60, self._zone()
+        words, day = self._texts()["days"], datetime.datetime.fromtimestamp(self._now(), zone).date()
+        _, _, other = window(utterance, words, self._now(), zone, DAY)
+        if re.search(r"\bp ?m\b", said) or hour < 12 and any(f" {norm(w)} " in f" {said} " for w in [*words["tonight"], *words["evening"]]):
+            hour = hour % 12 + 12
+        if other and other not in words["tonight"]:
+            start, _, _ = window(utterance, words, self._now(), zone, DAY)
+            return midnight(datetime.datetime.fromtimestamp(start, zone).date(), zone, hour)
+        for d, h in ((0, hour), (0, hour + 12 if hour < 12 else hour), (1, hour)):      # the next time it is that late
+            when = midnight(day + datetime.timedelta(days=d), zone, h)
+            if when > self._now():
+                break
+        return when
+
+    def _one(self, id_, station, rows, when, now):
+        """What is on one station at a time, as a sentence."""
+        say, r = self._texts()["say"], on_now(rows, when)
+        if not r:
+            return ""
+        if when > now:
+            return say["station_at"].format(station=station.name, time=self._clock(r[0]), title=r[2])
+        return say["until"].format(station=station.name, title=r[2], time=self._clock(r[1])) if r[1] else \
+            say["is_on"].format(station=station.name, title=r[2])
+
+    @staticmethod
+    def _told(rows, start):
+        """What is told of a day: not the news every hour, nor what had begun long before, unless there is nothing else."""
+        long = [r for r in rows if (r[1] or r[0] + 3600) - r[0] >= SHORT]
+        return [r for r in long if r[0] >= start - SHORT] or long
+
+    @intent_handler("now.intent")
+    def handle_now(self, message):
+        """"What is on the radio tonight?": the chosen stations, one thing from each, and everything on the screen."""
+        now, zone, texts = self._now(), self._zone(), self._texts()
+        start, end, day = window(message.data.get("utterance"), texts["days"], now, zone, DAY)
+        found = self._have(start, end)
+        if found is None:
+            return
+        lineup = self._lineup()
+        shown = [id_ for id_ in self._shown(lineup) if found.get(id_)] or [id_ for id_ in lineup if found.get(id_)]
+        parts, titles = [], set()
+        for id_ in shown:
+            rows = on_between(found[id_], start, end)
+            r = on_now(rows, start) if not day else next(iter(self._told(rows, start)), None)
+            if r and r[2] not in titles and len(parts) < MOST_SAID:
+                titles.add(r[2])
+                parts.append(self._one(id_, lineup[id_], rows, start if not day else max(r[0], start), now if not day else now - 1))
+        if not parts:
+            self._say("nothing_on")
+            return
+        heading = day[:1].upper() + day[1:] if day else texts["screen"]["now"]
+        self._show(heading, [(id_, lineup[id_], on_between(found[id_], start, end if day else start + 4 * 3600)) for id_ in shown], now)
+        self.speak(" ".join(([heading + "."] if day else []) + parts))
+
+    def handle_on(self, message):
+        """"What is on P1?", "… tonight", "… at 8"."""
+        utterance, now, zone, texts = message.data.get("utterance"), self._now(), self._zone(), self._texts()
+        lineup = self._lineup()
+        names = self._names(lineup)
+        name = named(utterance, names)
+        if not name:
+            self.handle_now(message)
+            return
+        id_ = names[name]
+        station, say = lineup[id_], texts["say"]
+        when = self._hour(utterance, name)
+        start, end, day = window(utterance, texts["days"], now, zone, DAY)
+        found = self._programmes(start, max(end, when or 0) + 3600)
+        rows = (found or {}).get(id_)
+        if not rows:
+            self._say("local_only" if self._local_only and not found else "unknown", station=station.name)
+            return
+        if when is not None:
+            self.speak(self._one(id_, station, rows, when, now) or say["nothing_on"])
+            return
+        if day:
+            told = self._told(on_between(rows, start, end), start)
+            self._show(f"{station.name}, {day}", [(id_, station, on_between(rows, start, end))], now)
+            self.speak(" ".join([day[:1].upper() + day[1:] + "."] + [say["then"].format(time=self._clock(r[0]), title=r[2]) for r in told[:MOST_SAID]])
+                       if told else say["nothing_on"])
+            return
+        coming = after(rows, now)
+        parts = [self._one(id_, station, rows, now, now), say["then"].format(time=self._clock(coming[0]), title=coming[2]) if coming else ""]
+        self._show(station.name, [(id_, station, on_between(rows, now, now + 8 * 3600))], now)
+        self.speak(" ".join(p for p in parts if p) or say["nothing_on"])
+
+    def _this(self):
+        """(station, rows) of what plays, or None after having said why not."""
+        lineup = self._lineup()
+        if self._playing not in lineup:
+            self._say("unknown" if self._playing_name else "not_playing", station=self._playing_name)
+            return None
+        rows = (self._programmes(self._now(), self._now() + 3600) or {}).get(self._playing)
+        if not rows:
+            self._say("unknown", station=lineup[self._playing].name)
+            return None
+        return lineup[self._playing], rows
+
+    @intent_handler("this.intent")
+    def handle_this(self, message):
+        """"What radio programme is this?" """
+        playing = self._this()
+        if playing:
+            self.speak(self._one(self._playing, *playing, self._now(), self._now()) or self._texts()["say"]["nothing_on"])
+
+    @intent_handler("after.intent")
+    def handle_after(self, message):
+        playing = self._this()
+        if playing:
+            r, say = after(playing[1], self._now()), self._texts()["say"]
+            self.speak(say["then"].format(time=self._clock(r[0]), title=r[2]) if r else say["nothing_on"])
+
+    # -- when is … -----------------------------------------------------------------------------------------
+
+    def _when(self, words, utterance, ask=True, least=0.0):
+        """(the answer, how sure), or (None, 0). The next one, and the one after when it is another edition."""
+        now, zone, texts, lineup = self._now(), self._zone(), self._texts(), self._lineup()
+        found = self._programmes(now, now + WEEK, ask) or {}
+        order = [i for i in self._shown(lineup) if i in found] + [i for i in lineup if i in found and i not in self._shown(lineup)]
+        hits = [h for h in search({i: found[i] for i in order}, words, now) if sure(words, h[0][2]) >= least]
+        start, _, day = window(utterance, texts["days"], now, zone, DAY)
+        if day:
+            date = datetime.datetime.fromtimestamp(start, zone).date()
+            hits = [h for h in hits if datetime.datetime.fromtimestamp(h[0][0], zone).date() == date]
+        hits.sort(key=lambda h: (h[0][0], order.index(h[1])))
+        parts, told = [], set()
+        for r, id_ in hits:
+            if r[0] in told or r[2] in told or len(parts) == 2:
+                continue
+            told |= {r[0], r[2]}
+            if r[0] <= now and r[1]:
+                parts.append(texts["say"]["now_when"].format(title=r[2], station=lineup[id_].name, time=self._clock(r[1])))
+            else:
+                at = f"{day_said(r[0], texts['days'], now, zone)} {self._clock(r[0])}".strip()
+                parts.append(texts["say"]["when"].format(title=r[2], station=lineup[id_].name, time=at))
+        return (" ".join(parts), max(sure(words, h[0][2]) for h in hits)) if parts else (None, 0)
+
+    @intent_handler("when.intent")
+    def handle_when(self, message):
+        """"When is Brinkmanns briks on the radio?" """
+        words = strip_days(message.data.get("programme"), self._texts()["days"])
+        if self._have(self._now(), self._now() + WEEK) is None:
+            return
+        answer, _ = self._when(words, message.data.get("utterance"))
+        self.speak(answer or self._texts()["say"]["not_found"].format(title=words))
+
+    @common_query()
+    def answer_when(self, phrase, lang):
+        """"When is Brinkmanns briks?": nobody said radio, so only when there is such a programme, and only from what is
+        on the device already: others are waiting to answer too."""
+        texts = self._texts()
+        words = asked(phrase, self._json("sentences.json")["asked"], texts["days"])
+        return self._when(words, phrase, ask=False, least=0.7) if words else (None, 0)
+
+    @intent_handler("latest.intent")
+    def handle_latest(self, message):
+        """"Play the latest episode of Brinkmanns briks": a provider that may play recordings has it."""
+        words = strip_days(message.data.get("programme"), self._texts()["days"])
+        if self._local_only:
+            self._say("local_only")
+            return
+        for name, provider in self._providers.items():
+            if self._is_on(name):
+                try:
+                    p = provider.latest(words, self.lang)
+                except Exception as e:  # noqa: BLE001
+                    self.log.warning(f"no recordings from {name}: {e}")
+                    continue
+                if p and own.good(p.url):
+                    self.play_media(self._entry(p.url, p.title, provider.title or name, media=MediaType.PODCAST).as_dict)
+                    return
+        self._say("no_latest", title=words)
+
+    @intent_handler("list.intent")
+    def handle_list(self, message):
+        lineup, texts = self._lineup(), self._texts()
+        names = [lineup[i].name for i in self._shown(lineup)]
+        if not names:
+            self._say("no_stations")
+            return
+        self._say("list", list=names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" {texts['say']['and']} " + names[-1])
+
+    def _show(self, heading, stations, now):
+        """The stations and what they send, and a button to hear them."""
+        def line(r):
+            return f"<p{' class=on' if r[0] <= now else ''}><b>{self._clock(r[0])}</b> {html.escape(r[2])}</p>"
+        hear = html.escape(self._texts()["screen"]["hear"])
+        body = "".join(f"<section><h2>{html.escape(s.name)}" + (f"<button data-station=\"{html.escape(id_)}\">▶ {hear}</button>" if s.url else "")
+                       + "</h2>" + "".join(line(r) for r in rows[:9]) + "</section>" for id_, s, rows in stations if rows)
+        senders = ", ".join(dict.fromkeys(s.sender for _, s, _ in stations))
+        self.gui.show_html((Path(__file__).parent / "guide.html").read_text(encoding="utf-8").replace("<!--HEADING-->", html.escape(heading))
+                           .replace("<!--ROWS-->", body).replace("<!--SOURCE-->", html.escape(senders)), override_idle=60)
+
+    # -- the control panel ----------------------------------------------------------------------------------
+
+    def _reply(self, message, **data):
+        self.bus.emit(message.response(data))
+
+    def panel_stations(self, message):
+        lineup, now, items = self._lineup(), self._now(), []
+        found, shown = self._programmes(now, now + 1, ask=False) or {}, self._shown(lineup)
+        for id_, s in lineup.items():
+            r = on_now(found.get(id_) or [], now)
+            items.append({"id": id_, "name": s.name, "sender": s.sender, "now": r[2] if r else "–", "plays": bool(s.url), "on": id_ in shown})
+        self._reply(message, items=sorted(items, key=lambda i: not i["on"]))
+
+    def panel_play(self, message):
+        id_ = (message.data or {}).get("id")
+        self._reply(message, **({"playing": id_} if self._play(id_) else {"error": "radio.own_failed"}))
+
+    def panel_shown(self, message):
+        id_, lineup = (message.data or {}).get("id"), self._lineup()
+        on = id_ not in self._shown(lineup)
+        self._set("shown", {**self._get("shown"), id_: on})
+        self._reply(message, on=on)
+
+    def panel_providers(self, message):
+        items = []
+        for name, p in self._providers.items():
+            terms, on = p.terms.get(self.lang) or p.terms.get("en-US") or "", self._is_on(name)
+            items.append({"id": name, "name": p.title or name, "about": terms or p.why, "on": on, "ask": bool(terms) and not on, "can": not terms and not on})
+        self._reply(message, items=items)
+
+    def panel_turn(self, message):
+        name = (message.data or {}).get("id")
+        if name not in self._providers:
+            self._reply(message, error="unknown provider")
+            return
+        on, where = not self._is_on(name), "accepted" if self._providers[name].terms else "off"
+        have = [n for n in self._get(where) if n != name]
+        self._set(where, have + [name] if on == (where == "accepted") else have)
+        if not on:
+            self._kept.forget(name)
+        self._changed()
+        self._reply(message, on=on)
+
+    def panel_find(self, message):
+        name = str((message.data or {}).get("name") or "").strip()
+        try:
+            self._found = own.look_up(name, self._fetch) if name and not self._local_only else []
+        except Exception as e:  # noqa: BLE001
+            self.log.warning(f"no answer from the catalogue: {e}")
+            self._reply(message, error="radio.own_failed")
+            return
+        self._reply(message, **({"found": len(self._found)} if self._found else {"error": "radio.own_none"}))
+
+    def panel_found(self, message):
+        self._reply(message, items=[{"id": f["url"], "name": f["name"], "more": f["more"]} for f in self._found])
+
+    def panel_found_add(self, message):
+        f = next((f for f in self._found if f["url"] == (message.data or {}).get("id")), None)
+        self._reply(message, **({"added": self._add([f])} if f else {"error": "radio.own_none"}))
+
+    def _add(self, stations):
+        have = list(self._get("own"))
+        for s in stations:
+            if s["url"] not in [h["url"] for h in have]:
+                have.append({"id": own.slug(s["name"], {h["id"] for h in have}), "name": s["name"], "url": s["url"]})
+        added = len(have) - len(self._get("own"))
+        self._set("own", have)
+        self._changed()
+        return added
+
+    def panel_own(self, message):
+        self._reply(message, items=list(self._get("own")))
+
+    def panel_own_add(self, message):
+        d = message.data or {}
+        address, name = str(d.get("link") or "").strip(), " ".join(str(d.get("name") or "").split())[:80]
+        if not own.good(address) or not name and not own.is_list(address):
+            self._reply(message, error="radio.own_bad")
+            return
+        found = [{"name": name, "url": address}]
+        if own.is_list(address):
+            try:
+                text = self._fetch(address).decode("utf-8", "replace")
+            except Exception as e:  # noqa: BLE001
+                self.log.warning(f"no answer from the list: {type(e).__name__}")     # its address may hold a password
+                self._reply(message, error="radio.own_failed")
+                return
+            listed = own.read_list(text)
+            if len(listed) > 1 or not name:
+                found = listed
+            else:                                # a station's own .m3u is one stream, often without a name
+                url = next((x.strip() for x in text.splitlines() if own.good(x.strip())), "")
+                found = [{"name": name, "url": url}] if url else []
+        self._reply(message, **({"added": self._add(found)} if found else {"error": "radio.own_none"}))
+
+    def panel_own_remove(self, message):
+        gone, before = (message.data or {}).get("id"), self._get("own")
+        self._set("own", [o for o in before if o["id"] != gone])
+        self._changed()
+        self._reply(message, removed=len(self._get("own")) < len(before))
+
+    def panel_settings(self, message):
+        self._reply(message, xmltv=self._get("xmltv"))
+
+    def panel_settings_save(self, message):
+        address = str((message.data or {}).get("xmltv") or "").strip()
+        if address and not re.match(r"^https://[^\s\"'<>]+$", address):
+            self._reply(message, error="radio.own_bad")
+            return
+        self._kept.forget(XMLTV)
+        self._set("xmltv", address)
+        self._changed()
+        self._reply(message, saved=True)

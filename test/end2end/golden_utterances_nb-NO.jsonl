@@ -1,0 +1,16 @@
+{"utterance": "hva er det på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "hva går på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "hva er det på radioen i kveld", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "vis radioprogrammet", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "vis radioprogrammet for i kveld", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "når går matinee på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "når er matinee på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "når sendes matinee på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "hvilket radioprogram er dette", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hva heter radioprogrammet", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hva er det jeg hører på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hva kommer etterpå på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "hva er det neste på radioen", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "spill siste episode av matinee", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "hvilke radiostasjoner kjenner du", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "nevn radiostasjonene", "lang": "nb-NO", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Rádio",
+ "description": "Pergunte o que há na rádio, quando passa um programa e em qual estação, e ouça. As estações e os programas vêm de fornecedores instalados ou adicionados.",
+ "examples": [
+  "o que está passando na rádio",
+  "o que há em Rádio MEC esta noite",
+  "quando passa o noticiário na rádio",
+  "que programa de rádio é este"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

@@ -1,0 +1,63 @@
+{
+ "say": {
+  "until": "{station}: {title}, indtil {time}.",
+  "is_on": "{station}: {title}.",
+  "then": "Klokken {time}: {title}.",
+  "station_at": "{station} klokken {time}: {title}.",
+  "when": "{title} er på {station}, {time}.",
+  "now_when": "{title} er på {station} nu, indtil {time}.",
+  "not_found": "Jeg kan ikke finde {title} i radioen de kommende dage.",
+  "unknown": "Jeg kender ikke programmet for {station}.",
+  "no_guide": "Jeg kender ingen radioprogrammer endnu. Du kan slå en udbyder til i kontrolpanelet.",
+  "nothing_on": "Jeg kender ikke noget, der sendes på det tidspunkt.",
+  "no_stations": "Radioen har ingen stationer endnu. Du kan tilføje nogle i kontrolpanelet.",
+  "list": "Jeg kender de her stationer: {list}.",
+  "not_playing": "Det program kender jeg ikke. Der spiller ikke nogen station, jeg kender.",
+  "no_latest": "Jeg kan ikke finde en udgave af {title}, jeg kan spille.",
+  "local_only": "Jeg holder mig til denne enhed lige nu, og radioen kommer fra nettet.",
+  "and": "og"
+ },
+ "screen": {
+  "now": "Lige nu",
+  "hear": "Hør",
+  "own": "Tilføjet af dig",
+  "house": "Fra huset"
+ },
+ "days": {
+  "tonight": [
+   "i aften"
+  ],
+  "evening": [
+   "aften"
+  ],
+  "tomorrow": [
+   "i morgen"
+  ],
+  "weekdays": [
+   [
+    "mandag"
+   ],
+   [
+    "tirsdag"
+   ],
+   [
+    "onsdag"
+   ],
+   [
+    "torsdag"
+   ],
+   [
+    "fredag"
+   ],
+   [
+    "lørdag"
+   ],
+   [
+    "søndag"
+   ]
+  ],
+  "trailing": [
+   "på"
+  ]
+ }
+}

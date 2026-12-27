@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Radio",
+ "description": "Spør hva som er på radioen, når et program sendes og på hvilken stasjon, og hør det. Stasjonene og programmene kommer fra leverandører du installerer eller legger til selv.",
+ "examples": [
+  "hva er det på radioen",
+  "hva er det på P1 i kveld",
+  "når går Nitimen på radioen",
+  "hvilket radioprogram er dette"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

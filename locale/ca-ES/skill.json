@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Ràdio",
+ "description": "Pregunta què hi ha a la ràdio, quan fan un programa i en quina emissora, i escolta'l. Les emissores i els programes venen de proveïdors que instal·les o afegeixes tu.",
+ "examples": [
+  "què hi ha a la ràdio",
+  "què fan a Catalunya Ràdio aquest vespre",
+  "quan fan les notícies a la ràdio",
+  "quin programa de ràdio és aquest"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

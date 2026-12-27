@@ -1,0 +1,166 @@
+{
+ "controlpanel": 1,
+ "id": "radio",
+ "title": "radio.title",
+ "group": "music",
+ "icon": "controlpanel.svg",
+ "bus": "ovos.radio.",
+ "blocks": [
+  {
+   "type": "text",
+   "text": "radio.intro"
+  },
+  {
+   "type": "text",
+   "heading": "radio.providers",
+   "text": "radio.prov_i"
+  },
+  {
+   "type": "list",
+   "query": "ovos.radio.providers",
+   "key": "id",
+   "title": "{name}",
+   "text": "{about}",
+   "actions": [
+    {
+     "label": "radio.accept",
+     "send": "ovos.radio.provider.turn",
+     "when": "ask"
+    },
+    {
+     "label": "radio.turn_on",
+     "send": "ovos.radio.provider.turn",
+     "when": "can"
+    },
+    {
+     "label": "radio.turn_off",
+     "send": "ovos.radio.provider.turn",
+     "when": "on"
+    }
+   ]
+  },
+  {
+   "type": "list",
+   "heading": "radio.stations",
+   "query": "ovos.radio.stations",
+   "key": "id",
+   "title": "{name}",
+   "text": "{sender}",
+   "meta": "radio.now",
+   "refresh": 60,
+   "actions": [
+    {
+     "label": "radio.play",
+     "send": "ovos.radio.play",
+     "done": "radio.playing",
+     "when": "plays"
+    },
+    {
+     "label": "radio.take_out",
+     "send": "ovos.radio.station.turn",
+     "when": "on"
+    },
+    {
+     "label": "radio.put_in",
+     "send": "ovos.radio.station.turn",
+     "when": "!on"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "radio.find_h",
+   "text": "radio.find_i"
+  },
+  {
+   "type": "form",
+   "save": {
+    "send": "ovos.radio.find",
+    "label": "radio.find"
+   },
+   "fields": [
+    {
+     "name": "name",
+     "label": "radio.find_n",
+     "type": "text",
+     "required": true,
+     "max_length": 60
+    }
+   ]
+  },
+  {
+   "type": "list",
+   "query": "ovos.radio.found",
+   "key": "id",
+   "title": "{name}",
+   "text": "{more}",
+   "actions": [
+    {
+     "label": "radio.add",
+     "send": "ovos.radio.found.add",
+     "done": "radio.added"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "radio.own",
+   "text": "radio.own_i"
+  },
+  {
+   "type": "form",
+   "save": {
+    "send": "ovos.radio.own.add",
+    "label": "radio.add"
+   },
+   "fields": [
+    {
+     "name": "name",
+     "label": "radio.own_name",
+     "type": "text",
+     "max_length": 80
+    },
+    {
+     "name": "link",
+     "label": "radio.own_link",
+     "type": "url",
+     "required": true,
+     "hint": "radio.own_hint"
+    }
+   ]
+  },
+  {
+   "type": "list",
+   "query": "ovos.radio.own.list",
+   "key": "id",
+   "title": "{name}",
+   "text": "{url}",
+   "actions": [
+    {
+     "label": "radio.remove",
+     "send": "ovos.radio.own.remove"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "heading": "radio.guide",
+   "text": "radio.guide_i"
+  },
+  {
+   "type": "form",
+   "query": "ovos.radio.settings",
+   "save": {
+    "send": "ovos.radio.settings.save"
+   },
+   "fields": [
+    {
+     "name": "xmltv",
+     "label": "radio.xmltv",
+     "type": "url",
+     "hint": "radio.xmltv_hint"
+    }
+   ]
+  }
+ ]
+}

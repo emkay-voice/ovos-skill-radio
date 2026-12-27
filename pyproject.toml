@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ovos-skill-radio"
+version = "0.1.0a1"
+description = "A radio guide you can ask: what is on, when a programme is on and on which station, played through OCP. Stations and programmes come from providers you install or add yourself. Made for Emkay, works on any OpenVoiceOS."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+authors = [{name = "emkay-voice"}]
+maintainers = [{name = "Andreas Lorensen"}]
+requires-python = ">=3.10"
+keywords = ["ovos", "openvoiceos", "skill", "voice", "assistant", "radio", "radio guide", "epg", "xmltv", "internet radio", "emkay"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: Apache Software License",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+    "ovos-workshop>=8.0.0,<10.0.0",
+    "ovos-utils>=0.0.38",
+    "ovos-bus-names>=0.1.0a1",
+    "ovos-broadcast-guide>=0.1.0a1",
+    "requests",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/emkay-voice/ovos-skill-radio"
+Issues = "https://github.com/emkay-voice/ovos-skill-radio/issues"
+Emkay = "https://github.com/emkay-voice/emkay"
+Icon = "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+
+[project.entry-points."opm.skill"]
+"ovos-skill-radio.emkay-voice" = "ovos_skill_radio:RadioSkill"
+
+[tool.setuptools]
+packages = ["ovos_skill_radio"]
+
+[tool.setuptools.package-dir]
+ovos_skill_radio = ""
+
+[tool.setuptools.package-data]
+ovos_skill_radio = ["locale/**/*", "*.html", "*.json", "*.png", "*.svg"]

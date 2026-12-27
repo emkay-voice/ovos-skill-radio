@@ -1,0 +1,16 @@
+{"utterance": "què hi ha a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "què fan a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "què hi ha a la ràdio aquesta nit", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "mostra la programació de la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "mostra la programació de la ràdio aquesta nit", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "quan fan matinee a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "quan emeten matinee a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "a quina hora fan matinee a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "quin programa de ràdio és aquest", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "com es diu aquest programa de ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "què escolto a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "què ve després a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "què fan després a la ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "posa l'últim episodi de matinee", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "quines emissores de ràdio coneixes", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "digues les emissores de ràdio", "lang": "ca-ES", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}

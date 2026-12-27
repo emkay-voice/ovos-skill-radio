@@ -1,0 +1,23 @@
+{
+ "skill_id": "ovos-skill-radio.emkay-voice",
+ "source": "https://github.com/emkay-voice/ovos-skill-radio",
+ "package_name": "ovos-skill-radio",
+ "pip_spec": "ovos-skill-radio",
+ "license": "Apache-2.0",
+ "author": "emkay-voice",
+ "name": "Radio",
+ "description": "Demande ce qui passe à la radio, quand passe une émission et sur quelle station, et écoute-la. Les stations et leurs programmes viennent de fournisseurs que tu installes ou ajoutes toi-même.",
+ "examples": [
+  "que passe à la radio",
+  "que passe sur France Inter ce soir",
+  "quand passe le journal à la radio",
+  "quelle est cette émission de radio"
+ ],
+ "tags": [
+  "emkay",
+  "radio",
+  "radio guide",
+  "music"
+ ],
+ "icon": "https://raw.githubusercontent.com/emkay-voice/ovos-skill-radio/main/icon.png"
+}

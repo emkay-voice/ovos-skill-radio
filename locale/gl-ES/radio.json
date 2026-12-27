@@ -1,0 +1,63 @@
+{
+ "say": {
+  "until": "{station}: {title}, ata as {time}.",
+  "is_on": "{station}: {title}.",
+  "then": "Ás {time}: {title}.",
+  "station_at": "{station} ás {time}: {title}.",
+  "when": "{title} emítese en {station}, {time}.",
+  "now_when": "{title} está agora en {station}, ata as {time}.",
+  "not_found": "Non atopo {title} na radio nos próximos días.",
+  "unknown": "Non coñezo a programación de {station}.",
+  "no_guide": "Aínda non coñezo ningún programa de radio. Podes activar un provedor no panel de control.",
+  "nothing_on": "Non sei de nada que se emita entón.",
+  "no_stations": "A radio aínda non ten emisoras. Podes engadir algunhas no panel de control.",
+  "list": "Coñezo estas emisoras: {list}.",
+  "not_playing": "Non coñezo ese programa. Non soa ningunha emisora que eu coñeza.",
+  "no_latest": "Non atopo ningún episodio de {title} para reproducir.",
+  "local_only": "Agora non saio deste dispositivo, e a radio vén de internet.",
+  "and": "e"
+ },
+ "screen": {
+  "now": "Agora",
+  "hear": "Escoitar",
+  "own": "Engadida por ti",
+  "house": "Da casa"
+ },
+ "days": {
+  "tonight": [
+   "esta noite"
+  ],
+  "evening": [
+   "noite"
+  ],
+  "tomorrow": [
+   "mañá"
+  ],
+  "weekdays": [
+   [
+    "luns"
+   ],
+   [
+    "martes"
+   ],
+   [
+    "mércores"
+   ],
+   [
+    "xoves"
+   ],
+   [
+    "venres"
+   ],
+   [
+    "sábado"
+   ],
+   [
+    "domingo"
+   ]
+  ],
+  "trailing": [
+   "o"
+  ]
+ }
+}

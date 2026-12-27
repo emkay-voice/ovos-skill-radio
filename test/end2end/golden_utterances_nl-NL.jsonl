@@ -1,0 +1,16 @@
+{"utterance": "wat is er op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "wat komt er op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "wat is er vanavond op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "toon de radiogids", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "toon de radiogids voor vanavond", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "now.intent", "machine_generated": true}
+{"utterance": "wanneer is matinee op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "wanneer komt matinee op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "hoe laat is matinee op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "when.intent", "machine_generated": true}
+{"utterance": "welk radioprogramma is dit", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "hoe heet het radioprogramma", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "waar luister ik naar op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "this.intent", "machine_generated": true}
+{"utterance": "wat komt hierna op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "wat is het volgende op de radio", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "after.intent", "machine_generated": true}
+{"utterance": "speel de laatste aflevering van matinee", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "latest.intent", "machine_generated": true}
+{"utterance": "welke radiozenders ken je", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
+{"utterance": "noem de radiozenders", "lang": "nl-NL", "skill_id": "ovos-skill-radio.emkay-voice", "intent_label": "list.intent", "machine_generated": true}
