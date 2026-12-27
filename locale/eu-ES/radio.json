@@ -1,4 +1,6 @@
 {
+ "in": [],
+ "or": "edo",
  "say": {
   "until": "{station}: {title}, {time} arte.",
   "is_on": "{station}: {title}.",
@@ -14,6 +16,9 @@
   "list": "Kate hauek ezagutzen ditut: {list}.",
   "not_playing": "Ez dut irratsaio hori ezagutzen. Ez da nik ezagutzen dudan katerik jotzen ari.",
   "no_latest": "Ez dut {title} saioaren atalik aurkitzen jartzeko.",
+  "on_speaker": "{station} entzungai: {speaker}.",
+  "no_speaker": "Ez dut han bozgorailurik ezagutzen.",
+  "speaker_failed": "Bozgorailuak ezetz esan du.",
   "local_only": "Orain gailu honetan geratzen naiz, eta irratia internetetik dator.",
   "and": "eta"
  },

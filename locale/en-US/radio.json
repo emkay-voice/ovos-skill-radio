@@ -1,4 +1,6 @@
 {
+ "in": ["in the", "on the", "in", "on"],
+ "or": "or",
  "say": {
   "until": "{station}: {title}, until {time}.",
   "is_on": "{station}: {title}.",
@@ -14,6 +16,9 @@
   "list": "I know these stations: {list}.",
   "not_playing": "I don't know that programme. No station I know is playing.",
   "no_latest": "I can't find an episode of {title} to play.",
+  "on_speaker": "{station} is playing in {speaker}.",
+  "no_speaker": "I don't know of a speaker there.",
+  "speaker_failed": "The speaker said no.",
   "local_only": "I am keeping to this device right now, and the radio comes from the internet.",
   "and": "and"
  },

@@ -1,4 +1,6 @@
 {
+ "in": ["inne i", "ute i", "oppe i", "nede i", "i", "på"],
+ "or": "eller",
  "say": {
   "until": "{station}: {title}, til {time}.",
   "is_on": "{station}: {title}.",
@@ -14,6 +16,9 @@
   "list": "Jeg kjenner disse stasjonene: {list}.",
   "not_playing": "Det programmet kjenner jeg ikke. Ingen stasjon jeg kjenner spiller.",
   "no_latest": "Jeg finner ingen episode av {title} jeg kan spille.",
+  "on_speaker": "{station} spiller i {speaker}.",
+  "no_speaker": "Jeg kjenner ingen høyttaler der.",
+  "speaker_failed": "Høyttaleren sa nei.",
   "local_only": "Jeg holder meg til denne enheten akkurat nå, og radioen kommer fra nettet.",
   "and": "og"
  },

@@ -5,7 +5,7 @@ import pytest
 from conftest import LANGS, ROOT, load
 
 FILES = ["controlpanel.json", "radio.json", "sentences.json", "skill.json", "radio.voc",
-         *[f"{n}.intent" for n in ("after", "latest", "list", "now", "this", "when")]]
+         *[f"{n}.intent" for n in ("after", "latest", "list", "now", "this", "when")], "which_room.dialog"]
 
 
 def shape(x):

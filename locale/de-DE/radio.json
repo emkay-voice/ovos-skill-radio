@@ -1,4 +1,6 @@
 {
+ "in": ["im", "in der", "in", "auf dem", "auf der", "auf"],
+ "or": "oder",
  "say": {
   "until": "{station}: {title}, bis {time}.",
   "is_on": "{station}: {title}.",
@@ -14,6 +16,9 @@
   "list": "Ich kenne diese Sender: {list}.",
   "not_playing": "Diese Sendung kenne ich nicht. Es läuft kein Sender, den ich kenne.",
   "no_latest": "Ich finde keine Folge von {title}, die ich spielen kann.",
+  "on_speaker": "{station} läuft: {speaker}.",
+  "no_speaker": "Dort kenne ich keinen Lautsprecher.",
+  "speaker_failed": "Der Lautsprecher hat abgelehnt.",
   "local_only": "Ich bleibe gerade auf diesem Gerät, und das Radio kommt aus dem Internet.",
   "and": "und"
  },

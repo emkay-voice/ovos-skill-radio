@@ -30,6 +30,7 @@ from pathlib import Path
 from ovos_broadcast_guide import (after, asked, clock, country, day_said, key, midnight, named, norm, on_between, on_now, read_xmltv,
                                   said_as, search, strip_days, sure, window)
 from ovos_bus_client.message import Message
+from ovos_bus_client.session import SessionManager
 from ovos_utils import classproperty
 from ovos_utils.ocp import MediaEntry, MediaType, PlaybackType
 from ovos_utils.process_utils import RuntimeRequirements
@@ -40,6 +41,7 @@ from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
 from . import own
 from .programmes import Kept
 from .provider import ENTRY_POINT, Programme, RadioProvider, Station, fetch, fits
+from .speakers import MARK, Speakers, marked
 
 BUS = "ovos.radio."
 #: what the skill in the house is asked by the one on an Emkay (lent by ovos-PHAL-plugin-peers)
@@ -108,7 +110,7 @@ class Lent(RadioProvider):
         return self.provider.lend(start, end, {s: self.names[s] for s in stations})
 
 
-class RadioSkill(OVOSCommonPlaybackSkill):
+class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
 
     @classproperty
     def runtime_requirements(self):
@@ -124,13 +126,14 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._kept = None                        # programmes.Kept
         self._house = {}                         # what the house told: {"made", "stations": [...], "programmes": {id: rows}}
         self._to_ask = []                        # its stations whose programmes are not asked for yet
-        self._playing = None                     # the station the media player plays: its id, or None
-        self._playing_name = ""
+        self._on_air = None                      # the station the media player plays: its id, or None
+        self._on_air_name = ""
         self._found = {}                         # what searches in the catalogue have found: {id: station}
         self._local_only = False
         self._timers = {}
         self._taught = {}                        # {intent: the sentences learned}
-        super().__init__(*args, skill_voc_filename="radio", supported_media=MEDIA, **kwargs)
+        super().__init__(*args, skill_voc_filename="radio", supported_media=MEDIA, playback_handler=self.on_play,
+                         pause_handler=self.on_pause, resume_handler=self.on_resume, **kwargs)
 
     # -- providers and stations -------------------------------------------------------------
 
@@ -140,6 +143,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
             self._house = json.loads((Path(self.file_system.path) / "house.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             pass
+        self._start_speakers()
         self.add_event("ovos.common_play.play", self.handle_play)
         for msg_type in ("ovos.common_play.stop", "mycroft.stop"):
             self.add_event(msg_type, self.handle_stopped)
@@ -435,24 +439,38 @@ class RadioSkill(OVOSCommonPlaybackSkill):
 
     # -- through OCP -----------------------------------------------------------------------------
 
-    def _entry(self, url, title, by="", sure_=100, media=MediaType.RADIO):
+    def _entry(self, url, title, by="", sure_=100, media=MediaType.RADIO, playback=PlaybackType.AUDIO):
         return MediaEntry(uri=url, title=title, artist=by, match_confidence=sure_, skill_id=self.skill_id, media_type=media,
-                          playback=PlaybackType.AUDIO, skill_icon=self.skill_icon)
+                          playback=playback, skill_icon=self.skill_icon)
 
     @ocp_search()
     def search_radio(self, phrase, media_type):
         """"Play P1": a station here, by its name. Anything else is the catalogues'."""
         if media_type not in MEDIA or self._local_only:
             return
-        said, lineup, best = norm(phrase), self._lineup(), {}
-        words = sorted((norm(v) for v in self._voc()), key=len, reverse=True)
+        said, lineup = norm(phrase), self._lineup()
+        best = self._called(said, lineup)
+        for id_, alike in best.items():
+            yield self._entry(lineup[id_].url, lineup[id_].name, lineup[id_].sender, round(alike * 100))
+        for what, room in [] if best else self._rooms_in(said):
+            best = self._called(what, lineup)
+            for id_, alike in best.items():
+                # the player leaves it to us; where there is none, OCP only takes what an audio service could play
+                for playback, less in ((PlaybackType.SKILL, 0), (PlaybackType.AUDIO, 1)):
+                    yield self._entry(self._there(lineup[id_].url, id_, room), lineup[id_].name, lineup[id_].sender, round(alike * 100) - less,
+                                      playback=playback)
+            if best:
+                return
+
+    def _called(self, said, lineup):
+        """{station: how alike} of those that can be played and are called so."""
+        best, words = {}, sorted((norm(v) for v in self._voc()), key=len, reverse=True)
         bare = next((said[len(w):].strip() for w in words if said.startswith(w + " ")), said)
         for name, id_ in self._names(lineup).items():
             alike = max(float(x == name) if len(name) < 5 else SequenceMatcher(None, x, name).ratio() for x in {said, bare})
             if lineup[id_].url and alike >= 0.9 and alike > best.get(id_, 0):
                 best[id_] = alike
-        for id_, alike in best.items():
-            yield self._entry(lineup[id_].url, lineup[id_].name, lineup[id_].sender, round(alike * 100))
+        return best
 
     def _voc(self):
         folder = Path(__file__).parent / "locale" / self.lang
@@ -471,13 +489,21 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         """The media player starts something: is it a station we know, whoever found it?"""
         media = message.data.get("media") or {}
         lineup, uri, title = self._lineup(), media.get("uri") or "", media.get("title") or ""
+        if MARK in uri:                          # for a room: it is on the air when a speaker has said yes
+            if marked(uri)[0] in lineup:
+                self._for_a_room(message, uri)
+            return
         # OCP stamps what it plays with the question's media type, not the station's
-        self._playing_name = title if media.get("media_type") == MediaType.RADIO or media.get("skill_id") in CATALOGUES else ""
-        self._playing = next((id_ for id_, s in lineup.items() if s.url and s.url == uri), None) or \
+        self._on_air_name = title if media.get("media_type") == MediaType.RADIO or media.get("skill_id") in CATALOGUES else ""
+        self._on_air = next((id_ for id_, s in lineup.items() if s.url and s.url == uri), None) or \
             {key(n): id_ for n, id_ in reversed(self._names(lineup).items())}.get(key(re.sub(r"\(.*?\)", "", title)))      # "DR P1 (AAC)"
 
     def handle_stopped(self, message):
-        self._playing, self._playing_name = None, ""
+        if self._away:                           # it plays in a room, and only the one who asked for it stops it from elsewhere
+            if not self._away["here"] and SessionManager.get(message).session_id == self._away["session"]:
+                self._come_home()
+            return
+        self._on_air, self._on_air_name = None, ""
 
     def handle_screen_play(self, message):
         self._play((message.data or {}).get("station"))
@@ -595,21 +621,21 @@ class RadioSkill(OVOSCommonPlaybackSkill):
     def _this(self):
         """(station, rows) of what plays, or None after having said why not."""
         lineup = self._lineup()
-        if self._playing not in lineup:
-            self._say("unknown" if self._playing_name else "not_playing", station=self._playing_name)
+        if self._on_air not in lineup:
+            self._say("unknown" if self._on_air_name else "not_playing", station=self._on_air_name)
             return None
-        rows = (self._programmes(self._now(), self._now() + 3600) or {}).get(self._playing)
+        rows = (self._programmes(self._now(), self._now() + 3600) or {}).get(self._on_air)
         if not rows:
-            self._say("unknown", station=lineup[self._playing].name)
+            self._say("unknown", station=lineup[self._on_air].name)
             return None
-        return lineup[self._playing], rows
+        return lineup[self._on_air], rows
 
     @intent_handler("this.intent")
     def handle_this(self, message):
         """"What radio programme is this?" """
         playing = self._this()
         if playing:
-            self.speak(self._one(self._playing, *playing, self._now(), self._now()) or self._texts()["say"]["nothing_on"])
+            self.speak(self._one(self._on_air, *playing, self._now(), self._now()) or self._texts()["say"]["nothing_on"])
 
     @intent_handler("after.intent")
     def handle_after(self, message):

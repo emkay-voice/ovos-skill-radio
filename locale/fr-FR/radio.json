@@ -1,4 +1,6 @@
 {
+ "in": ["dans la", "dans le", "dans", "sur la", "sur le", "sur", "à la", "au"],
+ "or": "ou",
  "say": {
   "until": "{station} : {title}, jusqu'à {time}.",
   "is_on": "{station} : {title}.",
@@ -14,6 +16,9 @@
   "list": "Je connais ces stations : {list}.",
   "not_playing": "Je ne connais pas cette émission. Aucune station que je connais n'est en cours.",
   "no_latest": "Je ne trouve pas d'épisode de {title} à écouter.",
+  "on_speaker": "{station} passe dans : {speaker}.",
+  "no_speaker": "Je ne connais pas d'enceinte là.",
+  "speaker_failed": "L'enceinte a refusé.",
   "local_only": "Je reste sur cet appareil pour le moment, et la radio vient d'internet.",
   "and": "et"
  },

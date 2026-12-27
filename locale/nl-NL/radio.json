@@ -1,4 +1,6 @@
 {
+ "in": ["in de", "in het", "op de", "in", "op"],
+ "or": "of",
  "say": {
   "until": "{station}: {title}, tot {time}.",
   "is_on": "{station}: {title}.",
@@ -14,6 +16,9 @@
   "list": "Ik ken deze zenders: {list}.",
   "not_playing": "Dat programma ken ik niet. Er speelt geen zender die ik ken.",
   "no_latest": "Ik kan geen aflevering van {title} vinden om af te spelen.",
+  "on_speaker": "{station} speelt in {speaker}.",
+  "no_speaker": "Ik ken daar geen luidspreker.",
+  "speaker_failed": "De luidspreker zei nee.",
   "local_only": "Ik blijf nu op dit apparaat, en de radio komt van internet.",
   "and": "en"
  },

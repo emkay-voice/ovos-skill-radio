@@ -74,8 +74,13 @@ Everything goes through OpenVoiceOS' media player (OCP): "play P1", the buttons 
 ## In another room
 
 "Play P1 in the living room" plays on a speaker there, when the house has some
-([ovos-PHAL-plugin-media-output](https://github.com/emkay-voice/ovos-PHAL-plugin-media-output)) and lends them. For now the house finds the
-station in its own radio catalogue, not among this skill's stations.
+([ovos-PHAL-plugin-media-output](https://github.com/emkay-voice/ovos-PHAL-plugin-media-output)), here or lent by the house. The speaker
+fetches the station's own address itself. "Stop", "pause" and "what radio programme is this?" are about that station, as when it plays here.
+
+Without a room it plays where you talk from. Do you talk to something with no player of its own, such as the house itself or a voice device of
+Home Assistant's, it plays on the speaker in the room that device stands in
+([ovos-PHAL-plugin-home](https://github.com/emkay-voice/ovos-PHAL-plugin-home) knows which). Is the room not known, it is the only room with a
+speaker, or you are asked which one. A television is only used when you name its room.
 
 ## Questions it leaves alone
 

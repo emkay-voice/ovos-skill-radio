@@ -8,6 +8,24 @@ emits:
     when: the house told its stations – asks for the programmes of four of them at a time
   ovos.common_play.play:
     when: a station is chosen on the screen or in the control panel, or a recording is asked for – to the media player
+  ovos.media.output.get:
+    when: the skill starts, and when nobody said where a station is to play – asks for the house's speakers and their rooms
+  ovos.media.output.play:
+    when: a station is to play on a speaker – with the station's own address, and the room said or found
+  ovos.media.output.pause:
+    when: '"pause", while a station plays on a speaker'
+  ovos.media.output.resume:
+    when: '"resume", the same'
+  ovos.media.output.stop:
+    when: '"stop", the same, and when it moves to another speaker'
+  ovos.home.site.get:
+    when: nobody said where, and there is no player where one talks from – asks which room that is
+  mycroft.audio.is_alive:
+    when: the same – asks whether there is an audio service here after all
+  ovos.common_play.stop:
+    when: a station for a room was given to a player on another device, that can't play it – to that device
+  ovos.common_play.player.state:
+    when: a station on a speaker is over – the media player here is told that nothing plays
   ovos.local_only.status:
     when: the skill starts – asks whether the device keeps to itself
 listens:
@@ -21,6 +39,10 @@ listens:
     data:
       stations: their ids
     reply: '{programmes: {id: [[start, end, title]]}}'
+  ovos.media.output.changed:
+    does: learns the house's speakers, and notices that somebody has turned ours off
+  mycroft.audio.service.play:
+    does: 'OCP has found no player where one talks from: a station of ours goes to a speaker, when there is no audio service here either'
   ovos.common_play.play:
     does: notices which station the media player plays, for "what radio programme is this?"
   ovos.radio.stations:

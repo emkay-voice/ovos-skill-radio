@@ -1,4 +1,6 @@
 {
+ "in": ["inne i", "ute i", "uppe i", "nere i", "i", "på"],
+ "or": "eller",
  "say": {
   "until": "{station}: {title}, till {time}.",
   "is_on": "{station}: {title}.",
@@ -14,6 +16,9 @@
   "list": "Jag känner till de här stationerna: {list}.",
   "not_playing": "Det programmet känner jag inte till. Ingen station jag känner spelar.",
   "no_latest": "Jag hittar inget avsnitt av {title} att spela.",
+  "on_speaker": "{station} spelas i {speaker}.",
+  "no_speaker": "Jag känner inte till någon högtalare där.",
+  "speaker_failed": "Högtalaren sa nej.",
   "local_only": "Jag håller mig till den här enheten just nu, och radion kommer från nätet.",
   "and": "och"
  },

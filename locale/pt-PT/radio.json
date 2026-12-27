@@ -1,4 +1,6 @@
 {
+ "in": ["na", "no", "em"],
+ "or": "ou",
  "say": {
   "until": "{station}: {title}, até às {time}.",
   "is_on": "{station}: {title}.",
@@ -14,6 +16,9 @@
   "list": "Conheço estas estações: {list}.",
   "not_playing": "Não conheço esse programa. Nenhuma estação que conheço está a tocar.",
   "no_latest": "Não encontro nenhum episódio de {title} para tocar.",
+  "on_speaker": "{station} está a tocar em {speaker}.",
+  "no_speaker": "Não conheço nenhuma coluna aí.",
+  "speaker_failed": "A coluna disse que não.",
   "local_only": "Agora não saio deste dispositivo, e a rádio vem da internet.",
   "and": "e"
  },
