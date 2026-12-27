@@ -59,6 +59,12 @@ A station of your own with the same name as one in a guide, "P1" or "DR P1", get
 Everything goes through OpenVoiceOS' media player (OCP): "play P1", the buttons on the screen, and recordings. So "pause",
 "stop" and the volume are the same as for music, and My radio remembers the station. The skill never plays anything itself.
 
+## In another room
+
+"Play P1 in the living room" plays on a speaker there, when the house has some
+([ovos-PHAL-plugin-media-output](https://github.com/emkay-voice/ovos-PHAL-plugin-media-output)) and lends them. For now the house finds the
+station in its own radio catalogue, not among this skill's stations.
+
 ## Questions it leaves alone
 
 "When is Christmas?" and "when is the bus?" look just like "when is Brinkmanns briks?". So the skill only takes a sentence
