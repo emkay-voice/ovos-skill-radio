@@ -42,6 +42,11 @@ its terms first, and you judge yourself whether it is all right for you.
 |---|---|---|
 | [ovos-radio-provider-dr](https://github.com/emkay-voice/ovos-radio-provider-dr) | Danmarks Radio, P1 to P8 | you turn it on yourself |
 | [ovos-radio-provider-freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview) | none of its own: programmes for the British and Irish stations you add | you turn it on yourself |
+| [ovos-radio-provider-rnz](https://github.com/emkay-voice/ovos-radio-provider-rnz) | RNZ National and RNZ Concert, New Zealand | you turn it on yourself |
+| [ovos-radio-provider-ebc](https://github.com/emkay-voice/ovos-radio-provider-ebc) | Rádio MEC and Rádio Nacional, Brazil | you turn it on yourself |
+| [ovos-radio-provider-camara](https://github.com/emkay-voice/ovos-radio-provider-camara) | Rádio Câmara, the radio of Brazil's Chamber of Deputies | you turn it on yourself |
+| [ovos-radio-provider-fro](https://github.com/emkay-voice/ovos-radio-provider-fro) | Radio FRO, the free radio of Linz, Austria | you turn it on yourself |
+| [ovos-radio-provider-kexp](https://github.com/emkay-voice/ovos-radio-provider-kexp) | KEXP, Seattle | you turn it on yourself |
 
 To make one: [docs/providers.md](https://github.com/emkay-voice/ovos-skill-radio/blob/main/docs/providers.md).
 
