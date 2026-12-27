@@ -11,7 +11,7 @@ one with something to accept says it in `terms`, and is off until the user has t
 Nothing here knows about OpenVoiceOS or the screen. Times are seconds since 1970.
 """
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 ENTRY_POINT = "ovos.radio.provider"
 
@@ -52,6 +52,9 @@ class RadioProvider:
     browser = True
     #: True: the source changes once or twice a day, so asking once a day is enough
     steady = False
+    #: the countries whose stations it knows the programmes of, but not the addresses: ("GB", "IE"). The skill then asks
+    #: lend() about the stations the user has added from there
+    lends: Tuple[str, ...] = ()
 
     def __init__(self, bus=None, settings=None, save=lambda: None):
         self.bus, self.settings, self.save = bus, settings if settings is not None else {}, save
@@ -63,6 +66,11 @@ class RadioProvider:
     def programmes(self, start: float, end: float, stations: List[str]) -> Dict[str, List[Programme]]:
         """{station's id: what it sends from `start` to `end`, in order}. It may give more stations and more time than
         asked for. The skill keeps the answer and asks a few times a day at most. No answer from the source: raise."""
+        return {}
+
+    def lend(self, start: float, end: float, stations: Dict[str, str]) -> Dict[str, List[Programme]]:
+        """programmes() for the user's own stations, {station: its name as the user or a catalogue wrote it}. Leave out a
+        station you aren't sure of: another one's programmes are worse than none."""
         return {}
 
     def latest(self, words: str, lang: str) -> Optional[Programme]:

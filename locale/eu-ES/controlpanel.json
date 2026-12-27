@@ -32,7 +32,5 @@
  "radio.take_out": "Kendu",
  "radio.put_in": "Gehitu",
  "radio.now": "Orain: {now}",
- "radio.own": "Nire kateak",
- "radio.public": "Erabili irrati-gida publikoak",
- "radio.public_hint": "Erresuma Batutik eta Irlandatik gehitzen dituzun irratientzat (Freeview-EPG). Gailuak berak deskargatzen du gida, gehienez 4 MB inguru egunean, halako irrati bat duzunean."
+ "radio.own": "Nire kateak"
 }

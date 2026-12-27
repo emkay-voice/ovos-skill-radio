@@ -155,13 +155,6 @@
    },
    "fields": [
     {
-     "name": "guides",
-     "label": "radio.public",
-     "type": "checkbox",
-     "default": true,
-     "hint": "radio.public_hint"
-    },
-    {
      "name": "xmltv",
      "label": "radio.xmltv",
      "type": "url",

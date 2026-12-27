@@ -32,7 +32,5 @@
  "radio.take_out": "Treu",
  "radio.put_in": "Afegeix",
  "radio.now": "Ara: {now}",
- "radio.own": "Les meves emissores",
- "radio.public": "Fes servir guies de ràdio públiques",
- "radio.public_hint": "Per a emissores que afegeixis del Regne Unit i d'Irlanda (Freeview-EPG). El dispositiu baixa la guia, com a molt uns 4 MB al dia, quan tens una emissora d'aquestes."
+ "radio.own": "Les meves emissores"
 }

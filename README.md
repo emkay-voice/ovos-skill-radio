@@ -34,28 +34,16 @@ something is on.
 They work side by side, and you need none of them to use another.
 
 **Each source has its own terms.** Few broadcasters publish their programmes as open data. Some say nothing about it, some
-let you use them under conditions, some keep the rights. That is why a broadcaster's own source is a small package of its own, and not in
-the skill. A provider with something to accept is **off until you turn it on**: the control panel shows
+let you use them under conditions, some keep the rights. That is why every source is a small package of its own, and why
+none of them is in the skill. A provider with something to accept is **off until you turn it on**: the control panel shows
 its terms first, and you judge yourself whether it is all right for you.
 
 | Provider | Stations | |
 |---|---|---|
 | [ovos-radio-provider-dr](https://github.com/emkay-voice/ovos-radio-provider-dr) | Danmarks Radio, P1 to P8 | you turn it on yourself |
+| [ovos-radio-provider-freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview) | none of its own: programmes for the British and Irish stations you add | you turn it on yourself |
 
 To make one: [docs/providers.md](https://github.com/emkay-voice/ovos-skill-radio/blob/main/docs/providers.md).
-
-## Public guides
-
-Some countries have a public guide with the radio's programmes. Add a station from there in the control panel, and it gets its
-programmes by itself: Radio Browser says which country a station is from, so P1 is never taken for another country's P1.
-
-| Country | Stations | From |
-|---|---|---|
-| United Kingdom, Ireland | the BBC's, Classic FM, LBC, talkSPORT, RTÉ Radio 1 … about 60 | [Freeview-EPG](https://github.com/dp247/Freeview-EPG), made for personal use |
-
-Your device fetches it itself, about 4 MB a day at most, and only when you have such a station. It keeps the programmes of your stations and passes nothing
-on. A station whose name is too different gets none. Turn it off in the control panel. Do you know a guide for another country? A new one is a
-line in `guides.py`, so [tell us](https://github.com/orgs/emkay-voice/discussions/categories/store-skills).
 
 ## Your own stations and your own guide
 
@@ -65,7 +53,9 @@ In the control panel, under *Music → Radio*:
 - **Add one by its address**, or a list of them (M3U).
 - **Your own radio guide:** the address of an XMLTV file. The stations in it are matched by name.
 
-A station of your own with the same name as one in a guide, "P1" or "DR P1", gets its programmes.
+A station of your own with the same name as one in a guide, "P1" or "DR P1", gets its programmes. A provider can also lend
+programmes to the stations you add from its country: a station found at Radio Browser says where it is from, so P1 is never taken for
+another country's P1.
 
 ## How it is played
 

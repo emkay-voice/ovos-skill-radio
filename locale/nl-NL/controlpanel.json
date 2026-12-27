@@ -32,7 +32,5 @@
  "radio.take_out": "Weghalen",
  "radio.put_in": "Toevoegen",
  "radio.now": "Nu: {now}",
- "radio.own": "Mijn zenders",
- "radio.public": "Openbare radiogidsen gebruiken",
- "radio.public_hint": "Voor zenders die je toevoegt uit het Verenigd Koninkrijk en Ierland (Freeview-EPG). Het apparaat haalt de gids zelf op, hooguit zo'n 4 MB per dag, als je zo'n zender hebt."
+ "radio.own": "Mijn zenders"
 }

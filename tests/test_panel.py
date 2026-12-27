@@ -52,7 +52,7 @@ def test_own_stations_and_an_own_guide(skill):
     assert ask(skill, "own.add", link="https://e.org/one.m3u", name="One") == {"added": 1}
     assert [o["url"] for o in ask(skill, "own.list")["items"]] == ["https://e.org/fm", "http://e.org/other", "http://e.org/one.mp3"]
     assert ask(skill, "settings.save", xmltv="http://e.org/guide.xml") == {"error": "radio.own_bad"}
-    assert ask(skill, "settings.save", xmltv="https://e.org/guide.xml") == {"saved": True} and ask(skill, "settings") == {"xmltv": "https://e.org/guide.xml", "guides": True}
+    assert ask(skill, "settings.save", xmltv="https://e.org/guide.xml") == {"saved": True} and ask(skill, "settings") == {"xmltv": "https://e.org/guide.xml"}
     skill.handle_on(say("what is on my fm"))
     assert skill.said == ["My FM: Breakfast, until 14:00."]
     assert NOON + H                                # 14:00 in Copenhagen

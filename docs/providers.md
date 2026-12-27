@@ -38,6 +38,10 @@ class VillageProvider(RadioProvider):
 - **`stations()` must not ask the net**; it is called often. A source that is only for one country gives `[]` in others.
 - **`main=False`** is for regional stations: "what is on P4 Fyn" works, but they aren't in "what is on the radio" until the user
   adds them.
+- **`lends`** is for a guide that knows a country's programmes and not the stations' addresses: `lends = ("GB", "IE")`. The user adds the
+  stations, `lend(start, end, {station: name})` gives their programmes, and `stations()` gives `[]`. Leave out a station you aren't sure
+  of. [ovos-radio-provider-freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview) does it.
+- **`steady = True`** when the source changes once or twice a day: then it is asked once a day.
 - **`latest()`** is for sources whose recordings may be played by others, for instance a podcast feed.
 - **In a browser** a source must allow other pages to read it (CORS), and a stream must be https. When the programmes
   can't be read there, set `browser = False`: they are then not tried, and the skill in the house lends them.

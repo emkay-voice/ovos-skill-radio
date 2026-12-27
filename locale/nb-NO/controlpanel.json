@@ -32,7 +32,5 @@
  "radio.take_out": "Ta ut",
  "radio.put_in": "Legg til",
  "radio.now": "Nå: {now}",
- "radio.own": "Mine stasjoner",
- "radio.public": "Bruk offentlige radioguider",
- "radio.public_hint": "For stasjoner du legger til fra Storbritannia og Irland (Freeview-EPG). Enheten henter selv guiden, høyst rundt 4 MB om dagen, når du har en slik stasjon."
+ "radio.own": "Mine stasjoner"
 }

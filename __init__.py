@@ -38,7 +38,6 @@ from ovos_workshop.decorators.ocp import ocp_search
 from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
 
 from . import own
-from .guides import GUIDES, CountryGuide
 from .programmes import Kept
 from .provider import ENTRY_POINT, Programme, RadioProvider, Station, fetch, fits
 
@@ -56,9 +55,8 @@ DEFAULTS = {
     "own": [],              # the user's own stations: {"id", "name", "url"}, and "country" when it was found in the catalogue
     "shown": {},            # {"provider/station": in the guide or not}, where the user has chosen
     "xmltv": "",            # an XMLTV address of the user's own
-    "guides": True,         # public guides lend the user's own stations their programmes (guides.py)
 }
-OWN, XMLTV, GUIDE = "own", "xmltv", "guide:"
+OWN, XMLTV, LEND = "own", "xmltv", "lend:"
 #: seconds before new stations' names are learned, and before the programmes are fetched the first time
 LEARN, FIRST = 1, 30
 WEEK = 7 * 86400
@@ -91,6 +89,18 @@ class Listing(RadioProvider):
         _, found = read_xmltv(self.get(self.address), set(self.names))
         return {self.names[key(name)]: [Programme(r[0], r[2], r[1], r[3]) for r in sorted(rows, key=lambda r: r[0]) if start - 86400 < r[0] < end]
                 for name, rows in found.items()}
+
+
+class Lent(RadioProvider):
+    """What a provider lends the user's own stations, `names` {station: its name}."""
+
+    def __init__(self, provider, names):
+        super().__init__()
+        self.provider, self.names = provider, names
+        self.days, self.steady, self.browser = provider.days, provider.steady, provider.browser
+
+    def programmes(self, start, end, stations):
+        return self.provider.lend(start, end, {s: self.names[s] for s in stations})
 
 
 class RadioSkill(OVOSCommonPlaybackSkill):
@@ -255,17 +265,12 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         sources = {n: p for n, p in self._providers.items() if self._is_on(n)}
         if self._get("xmltv"):
             sources[XMLTV] = Listing(self._get("xmltv"), {key(n): id_ for n, id_ in self._names(lineup).items()}, self._fetch)
-        got = {}
-
-        def once(address):                       # two countries can have the same file
-            if address not in got:
-                got[address] = self._fetch(address)
-            return got[address]
-        for name, stations in self._by_guide().items():
-            sources[name] = CountryGuide(name[len(GUIDE):], stations, once)
+        lent = self._by_lender()
+        for name, stations in lent.items():
+            sources[name] = Lent(self._providers[name[len(LEND):]], stations)
         for name, provider in sources.items():
-            whole = name == XMLTV or name.startswith(GUIDE)       # it speaks of the stations by their whole id
-            wanted = list(provider.names) if name.startswith(GUIDE) else list(lineup) if whole else [id_.partition("/")[2] for id_ in lineup if id_.startswith(name + "/")]
+            whole = name == XMLTV or name in lent       # it speaks of the stations by their whole id
+            wanted = list(provider.names) if name in lent else list(lineup) if whole else [id_.partition("/")[2] for id_ in lineup if id_.startswith(name + "/")]
             rows = self._kept.rows(name, provider, wanted, start, end, zone, ask and (provider.browser or not own.BROWSER))
             if rows is None:
                 if ask and self._kept.error:
@@ -275,7 +280,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
             nobody = False
             for station, found in rows.items():
                 id_ = station if whole else f"{name}/{station}"
-                if not name.startswith(GUIDE) or id_ in wanted and not out.get(id_):      # the user's own guide goes first
+                if name not in lent or id_ in wanted and not out.get(id_):      # the user's own guide goes first
                     out[id_] = found
         for id_, rows in (self._house.get("programmes") or {}).items():
             nobody = False
@@ -286,14 +291,14 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._borrow(lineup, out)
         return None if nobody else out
 
-    def _by_guide(self):
-        """{"guide:GB": {station: its name}}: the user's own stations from a country with a public guide. The catalogue
-        says where a station is from; one added by its address is thought to be from here."""
+    def _by_lender(self):
+        """{"lend:freeview": {station: its name}}: the user's own stations from the countries a provider lends programmes
+        to. The catalogue says where a station is from; one added by its address is thought to be from here."""
         out = {}
-        for o in self._get("own") if self._get("guides") else []:
-            where = o.get("country") or self._country()
-            if where in GUIDES:
-                out.setdefault(GUIDE + where, {})[f"{OWN}/{o['id']}"] = o["name"]
+        for name, provider in self._providers.items():
+            theirs = {f"{OWN}/{o['id']}": o["name"] for o in self._get("own") if (o.get("country") or self._country()) in provider.lends}
+            if theirs and self._is_on(name):
+                out[LEND + name] = theirs
         return out
 
     def _borrow(self, lineup, out):
@@ -678,7 +683,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         hear = html.escape(self._texts()["screen"]["hear"])
         body = "".join(f"<section><h2>{html.escape(s.name)}" + (f"<button data-station=\"{html.escape(id_)}\">▶ {hear}</button>" if s.url else "")
                        + "</h2>" + "".join(line(r) for r in rows[:9]) + "</section>" for id_, s, rows in stations if rows)
-        lent = [GUIDES[name[len(GUIDE):]][1] for name, theirs in self._by_guide().items() if any(id_ in theirs and rows for id_, _, rows in stations)]
+        lent = [self._providers[name[len(LEND):]].title for name, theirs in self._by_lender().items() if any(id_ in theirs and rows for id_, _, rows in stations)]
         senders = ", ".join(dict.fromkeys([s.sender for _, s, _ in stations] + lent))
         self.gui.show_html((Path(__file__).parent / "guide.html").read_text(encoding="utf-8").replace("<!--HEADING-->", html.escape(heading))
                            .replace("<!--ROWS-->", body).replace("<!--SOURCE-->", html.escape(senders)), override_idle=60)
@@ -724,6 +729,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._set(where, have + [name] if on == (where == "accepted") else have)
         if not on:
             self._kept.forget(name)
+            self._kept.forget(LEND + name)
         self._changed()
         self._reply(message, on=on)
 
@@ -787,7 +793,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         self._reply(message, removed=len(self._get("own")) < len(before))
 
     def panel_settings(self, message):
-        self._reply(message, xmltv=self._get("xmltv"), guides=self._get("guides"))
+        self._reply(message, xmltv=self._get("xmltv"))
 
     def panel_settings_save(self, message):
         address = str((message.data or {}).get("xmltv") or "").strip()
@@ -796,6 +802,5 @@ class RadioSkill(OVOSCommonPlaybackSkill):
             return
         self._kept.forget(XMLTV)
         self._set("xmltv", address)
-        self._set("guides", (message.data or {}).get("guides", True) is not False)
         self._changed()
         self._reply(message, saved=True)
