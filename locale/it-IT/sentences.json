@@ -2,9 +2,7 @@
  "on": [
   "cosa c'è su {N}",
   "cosa danno su {N}",
-  "cosa c'è su {N} (stasera|questa sera|domani|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)",
-  "cosa danno su {N} (stasera|questa sera|domani|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)",
-  "cosa c'è su {N} alle {hour}"
+  "cosa c'è su {N} {when}"
  ],
  "asked": [
   "quando (va in onda|danno|c'è) (la prossima puntata di |){programme}",

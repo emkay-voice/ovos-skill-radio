@@ -2,9 +2,7 @@
  "on": [
   "què hi ha a {N}",
   "què fan a {N}",
-  "què hi ha a {N} (aquesta nit|aquest vespre|demà|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge)",
-  "què fan a {N} (aquesta nit|aquest vespre|demà|dilluns|dimarts|dimecres|dijous|divendres|dissabte|diumenge)",
-  "què hi ha a {N} a les {hour}"
+  "què hi ha a {N} {when}"
  ],
  "asked": [
   "quan (emeten|fan|és) (el proper episodi de |){programme}",

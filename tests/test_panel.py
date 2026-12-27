@@ -64,4 +64,6 @@ def test_new_names_are_learned(skill):
     skill._set("own", [{"id": "x", "name": "Radio X2", "url": "https://e.org/x"}])
     skill._teach()
     skill._teach()
-    assert len(learned) == 1 and "radio x2|radio x 2|p1|p 1" in learned[0] and "{N}" not in learned[0]
+    lines = learned[0].splitlines()
+    assert len(learned) == 1 and "radio x2|radio x 2|p1|p 1" in lines[0] and "p4" not in lines[0] and "{N}" not in learned[0]
+    assert [line for line in lines if "p4 københavn" in line] == lines[-2:]      # not in the guide: only the plainest

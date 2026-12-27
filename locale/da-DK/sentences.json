@@ -3,9 +3,7 @@
   "hvad er der på {N}",
   "hvad kommer der på {N}",
   "hvad viser {N}",
-  "hvad er der på {N} (i aften|i morgen|på mandag|på tirsdag|på onsdag|på torsdag|på fredag|på lørdag|på søndag)",
-  "hvad kommer der på {N} (i aften|i morgen|på mandag|på tirsdag|på onsdag|på torsdag|på fredag|på lørdag|på søndag)",
-  "hvad er der på {N} klokken {hour}"
+  "hvad er der på {N} {when}"
  ],
  "asked": [
   "hvornår (kommer|sendes|vises|er) (den næste udgave af |det næste afsnit af |næste udgave af |næste |der |){programme}",

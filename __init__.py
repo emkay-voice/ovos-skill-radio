@@ -66,6 +66,8 @@ DAY = (6, 24 - 1 / 60)
 SHORT = 12 * 60
 #: a title said on so many stations at once is told once: a regional station's shared programmes
 MOST_SAID = 4
+#: providers whose every result is a radio station
+CATALOGUES = ("pyradios", "my-radio", "radio-browser", "tunein")
 MEDIA = [MediaType.GENERIC, MediaType.RADIO, MediaType.AUDIO]
 
 
@@ -331,12 +333,16 @@ class RadioSkill(OVOSCommonPlaybackSkill):
 
     def _teach(self):
         """The sentences with a station's name in them: they are written when the stations are known."""
-        names = [n for n in self._names(self._lineup()) if n]
+        lineup = self._lineup()
+        shown, names = self._shown(lineup), self._names(lineup)
         try:
             lines = json.loads((Path(__file__).parent / "locale" / self.lang / "sentences.json").read_text(encoding="utf-8"))["on"]
         except OSError:
             return
-        text = "\n".join(line.replace("{N}", "(" + "|".join(names) + ")") for line in lines) if names else ""
+        # every sentence is learned with every name, so the stations not in the guide get only the plainest ones
+        few = [lines[0], next(line for line in lines if "{when}" in line)]
+        text = "\n".join(line.replace("{N}", "(" + "|".join(said) + ")") for told, said in (
+            (lines, [n for n, id_ in names.items() if id_ in shown]), (few, [n for n, id_ in names.items() if id_ not in shown])) if said for line in told)
         known = self._taught.get("on")
         if not names or text == known:
             return
@@ -406,9 +412,10 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         """The media player starts something: is it a station we know, whoever found it?"""
         media = message.data.get("media") or {}
         lineup, uri, title = self._lineup(), media.get("uri") or "", media.get("title") or ""
-        self._playing_name = title if media.get("media_type") == MediaType.RADIO else ""
+        # OCP stamps what it plays with the question's media type, not the station's
+        self._playing_name = title if media.get("media_type") == MediaType.RADIO or media.get("skill_id") in CATALOGUES else ""
         self._playing = next((id_ for id_, s in lineup.items() if s.url and s.url == uri), None) or \
-            {key(n): id_ for n, id_ in reversed(self._names(lineup).items())}.get(key(title))
+            {key(n): id_ for n, id_ in reversed(self._names(lineup).items())}.get(key(re.sub(r"\(.*?\)", "", title)))      # "DR P1 (AAC)"
 
     def handle_stopped(self, message):
         self._playing, self._playing_name = None, ""
@@ -654,6 +661,7 @@ class RadioSkill(OVOSCommonPlaybackSkill):
         id_, lineup = (message.data or {}).get("id"), self._lineup()
         on = id_ not in self._shown(lineup)
         self._set("shown", {**self._get("shown"), id_: on})
+        self._later("learn", LEARN, self._teach)
         self._reply(message, on=on)
 
     def panel_providers(self, message):

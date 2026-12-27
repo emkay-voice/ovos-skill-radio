@@ -95,9 +95,9 @@ def test_this_and_after(skill):
     skill.bus.emit(Message("ovos.common_play.play", {"media": media}))
     skill.handle_this(say("what radio programme is this"))
     skill.handle_after(say("what comes next on the radio"))
-    skill.bus.emit(Message("ovos.common_play.play", {"media": {"uri": "http://elsewhere/x", "title": "Public P1", "media_type": MediaType.RADIO}}))
+    skill.bus.emit(Message("ovos.common_play.play", {"media": {"uri": "http://elsewhere/x", "title": "Public P1 (AAC)", "media_type": MediaType.GENERIC}}))
     skill.handle_this(say("what radio programme is this"))      # the same station, found by a catalogue
-    skill.bus.emit(Message("ovos.common_play.play", {"media": {"uri": "http://elsewhere/y", "title": "Jazz FM", "media_type": MediaType.RADIO}}))
+    skill.bus.emit(Message("ovos.common_play.play", {"media": {"uri": "http://elsewhere/y", "title": "Jazz FM", "media_type": 0, "skill_id": "pyradios"}}))
     skill.handle_this(say("what radio programme is this"))
     assert skill.said[0].startswith("I don't know that programme") and skill.said[1:] == [
         "P1: The long talk, until 14:00.", "At 14:00: News.", "P1: The long talk, until 14:00.", "I don't know the programmes of Jazz FM."]

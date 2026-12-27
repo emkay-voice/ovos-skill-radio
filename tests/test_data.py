@@ -21,7 +21,8 @@ def test_texts(lang):
     days = load(here / "radio.json")["days"]
     assert len(days["weekdays"]) == 7 and days["tonight"] and days["tomorrow"]
     s = load(here / "sentences.json")
-    assert all("{N}" in x for x in s["on"]) and "{hour}" in s["on"][-1] and all("{programme}" in x for x in s["asked"])
+    assert all("{N}" in x for x in s["on"]) and "{when}" in s["on"][-1] and "{when}" not in s["on"][0] and all("{programme}" in x for x in s["asked"])
+    assert len(s["on"]) <= 5
 
 
 @pytest.mark.parametrize("lang", LANGS)

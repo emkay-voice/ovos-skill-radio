@@ -2,9 +2,8 @@
  "on": [
   "was läuft auf {N}",
   "was kommt auf {N}",
-  "was läuft (heute abend|morgen|am montag|am dienstag|am mittwoch|am donnerstag|am freitag|am samstag|am sonntag) auf {N}",
-  "was kommt (heute abend|morgen|am montag|am dienstag|am mittwoch|am donnerstag|am freitag|am samstag|am sonntag) auf {N}",
-  "was läuft auf {N} um {hour} uhr"
+  "was läuft {when} auf {N}",
+  "was läuft auf {N} um {when} uhr"
  ],
  "asked": [
   "wann (läuft|kommt|ist) (die nächste folge von |){programme}",
