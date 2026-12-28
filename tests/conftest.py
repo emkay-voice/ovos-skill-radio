@@ -56,8 +56,8 @@ def make_providers():
                     "p2": [Programme(NOON - H, "A concert", NOON + 5 * H), Programme(NOON + 7 * H, "Jazz", NOON + 8 * H)],
                     "p4": [Programme(NOON + 2 * H, "Local radio", NOON + 3 * H)]}
 
-        def latest(self, words, lang):
-            return Programme(0, "The good hour: Last week", url="https://radio.example.org/rec.mp3") if words == "the good hour" else None
+        def recordings(self, words, lang):
+            return [Programme(0, "The good hour: Last week", url="https://radio.example.org/rec.mp3")] if words == "the good hour" else []
 
     class Terms(RadioProvider):
         name, title, terms = "terms", "With terms", {"en-US": "Read this", "da-DK": "Læs det her"}
