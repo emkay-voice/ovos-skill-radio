@@ -5,6 +5,10 @@ import re
 import sys
 from urllib.parse import quote
 
+from ovos_broadcast_guide import key
+
+from .provider import good_logo
+
 CATALOGUE = "https://all.api.radio-browser.info/json/stations/search?name={name}&limit=20&hidebroken=true&order=clickcount&reverse=true"
 #: a page on https may not play from http
 BROWSER = sys.platform == "emscripten"
@@ -61,5 +65,12 @@ def look_up(name, fetch, country=""):
         if title and good(url) and url not in [f["url"] for f in found]:
             more = [s.get("countrycode"), s.get("codec"), f"{s['bitrate']} kbit/s" if s.get("bitrate") else ""]
             found.append({"id": hashlib.sha256(url.encode()).hexdigest()[:16], "name": title, "url": url, "more": ", ".join(str(m) for m in more if m),
-                          "country": str(s.get("countrycode") or "").upper()[:2]})
+                          "country": str(s.get("countrycode") or "").upper()[:2], "favicon": (s.get("favicon") or "").strip()})
     return found
+
+
+def favicon(name, fetch, country=""):
+    """The address of a logo the catalogue has for a station of just that name, or "". A drawing rather than the tiny picture
+    of a web page."""
+    found = [f["favicon"] for f in look_up(name, fetch, country) if key(clean(f["name"])) == key(clean(name)) and good_logo(f["favicon"])]
+    return min(found, key=lambda a: (a.endswith(".ico"), not a.endswith(".svg")), default="")

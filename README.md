@@ -17,7 +17,8 @@ This is an alpha.
 - "Play the latest episode of Brinkmanns briks" – when a provider has recordings
 - "Which radio stations do you know?"
 
-On a screen you get the whole guide, with a button to hear each station.
+On a screen you get the whole guide, with the stations' logos. "Which radio stations do you know?" shows all of yours, and what is on them
+now. Tap a station to hear it.
 
 ## Providers, and why there are any
 
@@ -73,7 +74,7 @@ The settings are in `~/.config/mycroft/skills/ovos-skill-radio.emkay-voice/setti
 
 | Setting | Default | What it does |
 |---|---|---|
-| `own` | `[]` | Your own stations: `{"id": …, "name": …, "url": …}`. `id` is a short name of your own, different for each, `name` is what you say, and `url` is the stream's address. Add `"country": "GB"` when the station is from another country than your device |
+| `own` | `[]` | Your own stations: `{"id": …, "name": …, "url": …}`. `id` is a short name of your own, different for each, `name` is what you say, and `url` is the stream's address. Add `"country": "GB"` when the station is from another country than your device, and `"logo": "https://…"` for a logo of your own choice |
 | `xmltv` | `""` | The address of your own radio guide (XMLTV), starting with `https://` |
 | `shown` | `{}` | Which of the providers' stations are among yours, where you want something else than the start: `{"dr/p4kbh": true}`, with the provider's name and the station's |
 | `off` | `[]` | Providers that are turned off, by name |
@@ -162,8 +163,13 @@ the house reads them instead, and your Emkays borrow its guide through
 ## Privacy
 
 The guide is read a few times a day at most and kept on the device; then the source sees the device's internet address, but
-not what you ask. Only when you ask for the latest episode of something, that is looked up at the source. A station you hear sees the address too. A search at radio-browser.info sends the name you typed. When Emkay
-keeps to the device ("local only"), nothing is read or played.
+not what you ask. Only when you ask for the latest episode of something, that is looked up at the source. A station you hear sees the address too. A search at radio-browser.info sends the name you typed.
+
+**Logos** are fetched when they are shown, from where they are: the station's own address, the one in the guide with its programmes, or the
+one radio-browser.info has. So that site sees the device's internet address. For a station with no logo of its own or in a guide,
+radio-browser.info is asked once a month at most, with the station's name. Without a logo you see the first letter.
+
+When Emkay keeps to the device ("local only"), nothing is read, shown from the net or played.
 
 ## Languages
 

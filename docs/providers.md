@@ -44,6 +44,10 @@ class VillageProvider(RadioProvider):
   up to six, finds the others when somebody searches, and looks the address up in the catalogue, only in the countries of `lends`.
   `recognise({station: name})` says which of them a catalogue's names are; without it they must be the same name.
   [ovos-radio-provider-freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview) does it.
+- **Logos.** A station can give its own: `logo="https://…/logo.png"`, best one that is seen on a dark ground. When the list with the
+  programmes has them, set `self.logos = {station: address}` in `programmes()` or `lend()`; for XMLTV, `read_logos(blob)` in
+  `ovos_skill_radio.provider` finds them by `key(name)`. Without either the skill looks for one at radio-browser.info, by the station's name,
+  and else shows the first letter. Only https, and only when the source lets others show it.
 - **`steady = True`** when the source changes once or twice a day: then it is asked once a day.
 - **`latest()`** is for sources whose recordings may be played by others, for instance a podcast feed.
 - **"Play …" is not your business.** The skill's own media providers ([media.py](https://github.com/emkay-voice/ovos-skill-radio/blob/main/media.py))

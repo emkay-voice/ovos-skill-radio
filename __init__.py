@@ -30,7 +30,7 @@ from pathlib import Path
 
 from ovos_broadcast_guide import (after, asked, clock, country, day_said, key, midnight, named, norm, on_between, on_now, read_xmltv,
                                   said_as, search, strip_days, sure, window)
-from ovos_bus_client.message import Message
+from ovos_bus_client.message import Message, dig_for_message
 from ovos_bus_client.session import SessionManager
 from ovos_spec_tools import expand
 from ovos_utils import classproperty
@@ -41,8 +41,8 @@ from ovos_workshop.skills.ovos import OVOSSkill
 
 from . import media, own
 from .programmes import Kept
-from .provider import ENTRY_POINT, Programme, RadioProvider, Station, fetch, fits
-from .speakers import MARK, Speakers, in_a_room, marked
+from .provider import ENTRY_POINT, Programme, RadioProvider, Station, fetch, fits, good_logo, read_logos
+from .speakers import MARK, Speakers, address, in_a_room, marked
 
 BUS = "ovos.radio."
 #: what the skill in the house is asked by the one on an Emkay (lent by ovos-PHAL-plugin-peers)
@@ -67,6 +67,12 @@ WEEK = 7 * 86400
 DAY = (6, 24 - 1 / 60)
 #: shorter programmes than this are left out when a day is told: the news every hour (seconds)
 SHORT = 12 * 60
+#: more stations than this aren't all said
+SAY_MOST = 6
+#: seconds before the catalogue is asked for logos, and how late a page may still get them
+LOOK, LATE = 0.5, 20
+#: logos are looked for again when they are older than this (seconds), and sooner when there was none
+LOGO, NO_LOGO = 30 * 86400, 7 * 86400
 #: a title said on so many stations at once is told once: a regional station's shared programmes
 MOST_SAID = 4
 #: the control panel: letters before it searches, how many it finds, and how many a provider's stations are suggested
@@ -93,7 +99,9 @@ class Listing(RadioProvider):
 
     def programmes(self, start, end, stations):
         """`names`: {key: station}"""
-        _, found = read_xmltv(self.get(self.address), set(self.names))
+        blob = self.get(self.address)
+        _, found = read_xmltv(blob, set(self.names))
+        self.logos = {self.names[k]: logo for k, logo in read_logos(blob).items() if k in self.names}
         return {self.names[key(name)]: [Programme(r[0], r[2], r[1], r[3]) for r in sorted(rows, key=lambda r: r[0]) if start - 86400 < r[0] < end]
                 for name, rows in found.items()}
 
@@ -107,7 +115,9 @@ class Lent(RadioProvider):
         self.days, self.steady, self.browser = provider.days, provider.steady, provider.browser
 
     def programmes(self, start, end, stations):
-        return self.provider.lend(start, end, {s: self.names[s] for s in stations})
+        told = self.provider.lend(start, end, {s: self.names[s] for s in stations})
+        self.logos = self.provider.logos
+        return told
 
 
 class RadioSkill(Speakers, OVOSSkill):
@@ -128,6 +138,8 @@ class RadioSkill(Speakers, OVOSSkill):
         self._to_ask = []                        # its stations whose programmes are not asked for yet
         self._on_air = None                      # the station the media player plays: its id, or None
         self._on_air_name = ""
+        self._icons = {}                         # logos from the catalogue: {a station's address: {"logo": its address or "", "at": when}}
+        self._page = ("", 0.0)                   # what we have shown last, and when
         self._found = {}                         # what searches in the catalogue have found: {id: station}
         self._local_only = False
         self._timers = {}
@@ -138,10 +150,7 @@ class RadioSkill(Speakers, OVOSSkill):
 
     def initialize(self):
         self._kept = Kept(Path(self.file_system.path) / "programmes.json", lambda: self._now())
-        try:
-            self._house = json.loads((Path(self.file_system.path) / "house.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            pass
+        self._house, self._icons = self._read("house.json"), self._read("logos.json")
         self._start_speakers()
         self.add_event("ovos.common_play.play", self.handle_play)
         self.add_event(media.FIND, self.handle_find)
@@ -170,6 +179,19 @@ class RadioSkill(Speakers, OVOSSkill):
         self._later("house", LEARN, self._ask_house)
         if not own.BROWSER:                      # there one thing happens at a time, and it is asked when it is needed
             self._later("first", FIRST, self._refresh)
+
+    def _read(self, name):
+        """A file of ours, or {}."""
+        try:
+            return json.loads((Path(self.file_system.path) / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def _write(self, name, what):
+        try:
+            (Path(self.file_system.path) / name).write_text(json.dumps(what, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
 
     def _load_providers(self):
         """The providers installed now; those here already stay as they are."""
@@ -240,7 +262,7 @@ class RadioSkill(Speakers, OVOSSkill):
 
     def _lineup(self):
         """{"provider/station": Station}, in order: the user's own first, then the providers', then what only the house has."""
-        out = {f"{OWN}/{o['id']}": Station(o["id"], o["name"], self._texts()["screen"]["own"], o["url"], [own.clean(o["name"])]) for o in self._get("own")}
+        out = {f"{OWN}/{o['id']}": Station(o["id"], o["name"], self._texts()["screen"]["own"], o["url"], [own.clean(o["name"])], logo=o.get("logo") or "") for o in self._get("own")}
         for name, provider in self._providers.items():
             if not self._is_on(name):
                 continue
@@ -255,7 +277,7 @@ class RadioSkill(Speakers, OVOSSkill):
                 self.log.error(f"provider {name} has no stations now: {e}")
         for s in self._house.get("stations") or []:
             if s["id"] not in out:
-                out[s["id"]] = Station(s["id"], s["name"], s["sender"], s.get("url") or "", s.get("says") or [], main=s.get("main", True))
+                out[s["id"]] = Station(s["id"], s["name"], s["sender"], s.get("url") or "", s.get("says") or [], logo=s.get("logo") or "", main=s.get("main", True))
         return out
 
     def _shown(self, lineup):
@@ -327,6 +349,44 @@ class RadioSkill(Speakers, OVOSSkill):
             if id_ not in out and key(s.name) in by_name:
                 out[id_] = out[by_name[key(s.name)]]
 
+    # -- the logos --------------------------------------------------------------------------------
+
+    def _logo(self, id_, station):
+        """The address of a station's logo: its own, that of the list with its programmes, or the catalogue's."""
+        if self._local_only:                     # they come from the net
+            return ""
+        return next((a for a in (station.logo, self._listed_logo(id_), self._favicon(id_, station)) if good_logo(a)), "")
+
+    def _listed_logo(self, id_):
+        name, _, station = id_.partition("/")
+        return next((a for a in (self._kept.logo(XMLTV, id_), *(self._kept.logo(LEND + n, id_) for n in self._providers), self._kept.logo(name, station)) if a), "")
+
+    def _own_entry(self, id_):
+        return next((o for o in self._get("own") if f"{OWN}/{o['id']}" == id_), {})
+
+    def _favicon(self, id_, station):
+        return self._own_entry(id_).get("favicon") or (self._icons.get(address(station.url)) or {}).get("logo") or ""
+
+    def _find_logos(self, stations):
+        """Ask the catalogue for those that have none, once in a while. True when there are new ones. `stations`: {id: station}"""
+        new = False
+        for id_, s in stations.items():
+            kept = self._icons.get(address(s.url)) or {}
+            if self._local_only or not s.url or any(good_logo(a) for a in (s.logo, self._listed_logo(id_), self._own_entry(id_).get("favicon"))) or \
+                    kept and self._now() - kept["at"] < (LOGO if kept["logo"] else NO_LOGO):
+                continue
+            # "DR P1", for there are more called P1
+            name = next((n for n in s.says if key(s.sender) in key(n) and key(s.name) in key(n)), s.name)
+            try:
+                logo = own.favicon(name, self._ask_catalogue, self._own_entry(id_).get("country") or "")
+            except Exception as e:  # noqa: BLE001 - offline, or no answer: another time
+                self.log.info(f"no logos from the catalogue: {type(e).__name__}: {e}")
+                break
+            self._icons[address(s.url)] = {"logo": logo, "at": self._now()}
+            new = new or bool(logo)
+            self._write("logos.json", self._icons)
+        return new
+
     # -- the house -------------------------------------------------------------------------------
 
     def _ask_house(self):
@@ -340,7 +400,7 @@ class RadioSkill(Speakers, OVOSSkill):
         there it is the house that is asked."""
         if not own.BROWSER:
             self._reply(message, stations=[
-                {"id": id_, "name": s.name, "sender": s.sender, "url": s.url, "says": s.says, "main": s.main}
+                {"id": id_, "name": s.name, "sender": s.sender, "url": s.url, "says": s.says, "main": s.main, "logo": self._logo(id_, s)}
                 for id_, s in self._lineup().items() if not id_.startswith(OWN + "/")])
 
     def handle_house_programmes(self, message):
@@ -376,10 +436,7 @@ class RadioSkill(Speakers, OVOSSkill):
         if not own.BROWSER or programmes is None:
             return
         self._house.setdefault("programmes", {}).update({id_: [[*r[:3], ""] for r in rows] for id_, rows in programmes.items()})
-        try:
-            (Path(self.file_system.path) / "house.json").write_text(json.dumps(self._house, ensure_ascii=False), encoding="utf-8")
-        except OSError:
-            pass
+        self._write("house.json", self._house)
         self._ask_more()
 
     # -- texts -----------------------------------------------------------------------------------
@@ -739,23 +796,61 @@ class RadioSkill(Speakers, OVOSSkill):
     @intent_handler("list.intent")
     def handle_list(self, message):
         lineup, texts = self._lineup(), self._texts()
-        names = [lineup[i].name for i in self._shown(lineup)]
+        ids = self._shown(lineup)
+        names = [lineup[i].name for i in ids]
         if not names:
             self._say("no_stations")
             return
-        self._say("list", list=names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" {texts['say']['and']} " + names[-1])
+        now = self._now()
+        found = self._programmes(now, now + 1, ask=False) or {}
+        self._show_stations({i: lineup[i] for i in ids}, found, now)
+        said = names[:SAY_MOST]
+        listed = said[0] if len(said) == 1 else ", ".join(said[:-1]) + f" {texts['say']['and']} " + said[-1]
+        self._say("list_many" if len(names) > SAY_MOST else "list", count=len(names), list=listed)
+        more = self._programmes(now, now + 1) or {}          # that may take a while
+        if any(on_now(more.get(i) or [], now) and not on_now(found.get(i) or [], now) for i in ids):
+            self._show_stations({i: lineup[i] for i in ids}, more, now)
+
+    # -- the screen -----------------------------------------------------------------------------------------
 
     def _show(self, heading, stations, now):
-        """The stations and what they send, and a button to hear them."""
+        """The stations and what they send. Tap one to hear it."""
         def line(r):
             return f"<p{' class=on' if r[0] <= now else ''}><b>{self._clock(r[0])}</b> {html.escape(r[2])}</p>"
-        hear = html.escape(self._texts()["screen"]["hear"])
-        body = "".join(f"<section><h2>{html.escape(s.name)}" + (f"<button data-station=\"{html.escape(id_)}\">▶ {hear}</button>" if s.url else "")
-                       + "</h2>" + "".join(line(r) for r in rows[:9]) + "</section>" for id_, s, rows in stations if rows)
         lent = [self._providers[name[len(LEND):]].title for name, theirs in self._by_lender().items() if any(id_ in theirs and rows for id_, _, rows in stations)]
         senders = ", ".join(dict.fromkeys([s.sender for _, s, _ in stations] + lent))
-        self.gui.show_html((Path(__file__).parent / "guide.html").read_text(encoding="utf-8").replace("<!--HEADING-->", html.escape(heading))
-                           .replace("<!--ROWS-->", body).replace("<!--SOURCE-->", html.escape(senders)), override_idle=60)
+        self._put(heading, [(id_, s, "".join(line(r) for r in rows[:9])) for id_, s, rows in stations if rows], senders)
+
+    def _show_stations(self, stations, found, now):
+        """All of them, and what is on now."""
+        def about(id_, s):
+            r = on_now(found.get(id_) or [], now)
+            return (f"<p class=on>{html.escape(r[2])}</p>" if r else "") + f"<p><i>{html.escape(s.sender)}</i></p>"
+        self._put(self._texts()["screen"]["stations"], [(id_, s, about(id_, s)) for id_, s in stations.items()], "")
+
+    def _put(self, heading, sections, source):
+        """`sections`: [(id, station, what stands under its name)]. Logos nobody has asked for yet come a little later."""
+        def section(id_, s, body):
+            tap = f" data-station=\"{html.escape(id_)}\"" if s.url else ""
+            return (f"<section{tap}><h2><span class=logo data-letter=\"{html.escape(s.name[:1].upper())}\"><!--LOGO {html.escape(id_)}--></span>"
+                    f"{html.escape(s.name)}</h2>{body}</section>")
+        page = (Path(__file__).parent / "guide.html").read_text(encoding="utf-8").replace("<!--HEADING-->", html.escape(heading)) \
+            .replace("<!--SOURCE-->", html.escape(source)).replace("<!--ROWS-->", "".join(section(*x) for x in sections))
+        stations, message = {id_: s for id_, s, _ in sections}, dig_for_message()
+        self._page = (page, time.monotonic())
+        self.gui.show_html(self._with_logos(page, stations), override_idle=60)
+        self._later("logos", LOOK, lambda: self._more_logos(message, page, stations))
+
+    def _with_logos(self, page, stations):
+        for id_, s in stations.items():
+            logo = self._logo(id_, s)
+            page = page.replace(f"<!--LOGO {html.escape(id_)}-->", f'<img src="{html.escape(logo)}" alt="" onerror="this.remove()">' if logo else "")
+        return page
+
+    def _more_logos(self, message, page, stations):
+        """`message` is looked for by the screen: it belongs to the one who asked."""
+        if self._find_logos(stations) and self._page[0] == page and time.monotonic() - self._page[1] < LATE:
+            self.gui.show_html(self._with_logos(page, stations), override_idle=60)
 
     # -- the control panel ----------------------------------------------------------------------------------
 
@@ -910,7 +1005,7 @@ class RadioSkill(Speakers, OVOSSkill):
         for s in stations:
             if s["url"] not in [h["url"] for h in have]:
                 have.append({"id": own.slug(s["name"], {h["id"] for h in have}), "name": s["name"], "url": s["url"],
-                             **({"country": s["country"]} if s.get("country") else {})})
+                             **{k: s[k] for k in ("country", "favicon") if s.get(k)}})
         added = len(have) - len(self._get("own"))
         self._set("own", have)
         ids = {f"{OWN}/{h['id']}" for h in have if h["url"] in [x["url"] for x in stations]}

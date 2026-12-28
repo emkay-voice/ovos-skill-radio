@@ -10,10 +10,12 @@ one with something to accept says it in `terms`, and is off until the user has t
 
 Nothing here knows about OpenVoiceOS or the screen. Times are seconds since 1970.
 """
+import html
+import re
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
-from ovos_broadcast_guide import key
+from ovos_broadcast_guide import key, unpack
 
 ENTRY_POINT = "ovos.radio.provider"
 
@@ -27,6 +29,7 @@ class Station:
     says: List[str] = field(default_factory=list)    # what else one can call it, small letters: ["dr p1"]
     site: str = ""                # the station's own page
     main: bool = True             # False: only found by searching for it in the control panel, until the user adds it
+    logo: str = ""                # the address of its logo, https; best on a dark ground. Else a list's or the catalogue's, else its first letter
 
 
 @dataclass
@@ -57,6 +60,9 @@ class RadioProvider:
     #: the countries whose stations it knows the programmes of, but not the addresses: ("GB", "IE"). The skill then asks
     #: lend() about the stations the user has added from there
     lends: Tuple[str, ...] = ()
+    #: {station: the address of its logo}, when the list with the programmes has them too: set it in programmes() or lend(),
+    #: with the ids they were asked about. read_logos() finds them in XMLTV
+    logos: Dict[str, str] = {}
 
     def __init__(self, bus=None, settings=None, save=lambda: None):
         self.bus, self.settings, self.save = bus, settings if settings is not None else {}, save
@@ -99,6 +105,21 @@ def fetch(address, timeout=30, **headers):
     answer = requests.get(address, timeout=timeout, headers=headers or None)
     answer.raise_for_status()
     return answer.content
+
+
+def good_logo(address) -> bool:
+    return bool(re.match(r"https://[^\s\"'<>]+$", str(address or "")))
+
+
+def read_logos(blob) -> Dict[str, str]:
+    """{key of a station's name: the address of its logo} in an XMLTV list, where the stations come before the programmes."""
+    head, found = bytes(unpack(blob)).partition(b"<programme")[0].decode("utf-8", "replace"), {}
+    for station in re.findall(r"<channel\b.*?</channel>", head, re.S):
+        logo = re.search(r"""<icon[^>]*\bsrc=["']([^"']+)""", station)
+        if logo and good_logo(html.unescape(logo[1])):
+            for name in re.findall(r"<display-name[^>]*>([^<]+)<", station):
+                found.setdefault(key(html.unescape(name)), html.unescape(logo[1]))
+    return found
 
 
 def fits(station) -> str:

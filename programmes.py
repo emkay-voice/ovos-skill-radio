@@ -14,7 +14,7 @@ NIGHT = 7
 
 
 class Kept:
-    """{provider: {day: {"made": when, "rows": {station: [[start, end, title, about], …]}}}}, in a file."""
+    """{provider: {day: {"made": when, "rows": {station: [[start, end, title, about], …]}, "logos": {station: address}}}}, in a file."""
 
     def __init__(self, file, now):
         self.file, self.now, self.failed, self.error = Path(file), now, {}, ""
@@ -52,7 +52,8 @@ class Kept:
                 continue
             answered = True
             have[str(day)] = {"made": now, "asked": sorted(wanted), "rows": {
-                s: [[int(p.start), int(p.end) if p.end else None, p.title, p.about[:300]] for p in programmes] for s, programmes in told.items()}}
+                s: [[int(p.start), int(p.end) if p.end else None, p.title, p.about[:300]] for p in programmes] for s, programmes in told.items()},
+                "logos": dict(provider.logos)}
         for day in [d for d in have if d < str(today - datetime.timedelta(days=1 + provider.days))]:
             have.pop(day)
         if ask and answered:
@@ -65,6 +66,11 @@ class Kept:
         if not out and not answered:
             return None
         return out
+
+    def logo(self, name, station):
+        """The address of the logo in the newest list of a provider's, or ""."""
+        days = self.kept.get(name) or {}
+        return next((logo for d in sorted(days, reverse=True) if (logo := (days[d].get("logos") or {}).get(station))), "")
 
     def forget(self, name):
         if self.kept.pop(name, None):

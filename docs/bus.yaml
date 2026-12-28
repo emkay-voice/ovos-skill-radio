@@ -45,7 +45,7 @@ listens:
   ovos.radio.guide.stations:
     does: 'not in a browser: tells the stations of the providers here, to an Emkay that borrows them. The user''s own stations are not in it'
     group: read
-    reply: '{stations: [{id, name, sender, url, says, main}]}'
+    reply: '{stations: [{id, name, sender, url, says, main, logo}]}'
   ovos.radio.guide.programmes:
     does: 'not in a browser: tells what up to four of them send in the coming week'
     group: read
