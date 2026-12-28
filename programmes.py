@@ -72,8 +72,12 @@ class Kept:
         days = self.kept.get(name) or {}
         return next((logo for d in sorted(days, reverse=True) if (logo := (days[d].get("logos") or {}).get(station))), "")
 
-    def forget(self, name):
-        if self.kept.pop(name, None):
+    def keep(self, names):
+        """Forget all the others."""
+        gone = [n for n in self.kept if n not in names]
+        for name in gone:
+            self.kept.pop(name)
+        if gone:
             self._save()
 
     def _save(self):

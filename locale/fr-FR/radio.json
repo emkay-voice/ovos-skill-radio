@@ -1,5 +1,4 @@
 {
- "in": ["dans la", "dans le", "dans", "sur la", "sur le", "sur", "à la", "au"],
  "or": "ou",
  "say": {
   "until": "{station} : {title}, jusqu'à {time}.",
@@ -25,14 +24,8 @@
   "and": "et"
  },
  "screen": {
-  "on_now": "Maintenant : {what}",
-  "no_browser": "Un navigateur ne peut pas lire les programmes de cette source. Les stations jouent, mais les programmes nécessitent un Emkay Home.",
   "now": "En ce moment",
-  "stations": "Stations de radio",
-  "own": "Ajoutée par toi",
-  "house": "De la maison",
-  "programmes": "avec programmes",
-  "chosen": "choisie"
+  "stations": "Stations de radio"
  },
  "days": {
   "tonight": [

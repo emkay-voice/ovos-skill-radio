@@ -1,5 +1,4 @@
 {
- "in": ["a la", "al", "a", "en"],
  "or": "o",
  "say": {
   "until": "{station}: {title}, fins a les {time}.",
@@ -25,14 +24,8 @@
   "and": "i"
  },
  "screen": {
-  "on_now": "Ara: {what}",
-  "no_browser": "Un navegador no pot llegir la programació d'aquesta font. Les emissores sonen, però la programació necessita un Emkay Home.",
   "now": "Ara",
-  "stations": "Emissores",
-  "own": "Afegida per tu",
-  "house": "De la casa",
-  "programmes": "amb programació",
-  "chosen": "triada"
+  "stations": "Emissores"
  },
  "days": {
   "tonight": [

@@ -1,5 +1,4 @@
 {
- "in": [],
  "or": "edo",
  "say": {
   "until": "{station}: {title}, {time} arte.",
@@ -25,14 +24,8 @@
   "and": "eta"
  },
  "screen": {
-  "on_now": "Orain: {what}",
-  "no_browser": "Nabigatzaile batek ezin du iturri honen programazioa irakurri. Irratiek jotzen dute, baina programaziorako Emkay Home behar da.",
   "now": "Orain",
-  "stations": "Irrati kateak",
-  "own": "Zuk gehitua",
-  "house": "Etxetik",
-  "programmes": "saioekin",
-  "chosen": "aukeratuta"
+  "stations": "Irrati kateak"
  },
  "days": {
   "tonight": [

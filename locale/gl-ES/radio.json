@@ -1,5 +1,4 @@
 {
- "in": ["na", "no", "en"],
  "or": "ou",
  "say": {
   "until": "{station}: {title}, ata as {time}.",
@@ -25,14 +24,8 @@
   "and": "e"
  },
  "screen": {
-  "on_now": "Agora: {what}",
-  "no_browser": "Un navegador non pode ler a programación desta fonte. As emisoras soan, pero a programación necesita un Emkay Home.",
   "now": "Agora",
-  "stations": "Emisoras",
-  "own": "Engadida por ti",
-  "house": "Da casa",
-  "programmes": "con programación",
-  "chosen": "elixida"
+  "stations": "Emisoras"
  },
  "days": {
   "tonight": [

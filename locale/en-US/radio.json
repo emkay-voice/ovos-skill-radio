@@ -1,5 +1,4 @@
 {
- "in": ["in the", "on the", "in", "on"],
  "or": "or",
  "say": {
   "until": "{station}: {title}, until {time}.",
@@ -25,14 +24,8 @@
   "and": "and"
  },
  "screen": {
-  "on_now": "Now: {what}",
-  "no_browser": "A browser can't read this source's programmes. The stations play, but the programmes need an Emkay Home.",
   "now": "On now",
-  "stations": "Radio stations",
-  "own": "Added by you",
-  "house": "From the house",
-  "programmes": "with programmes",
-  "chosen": "chosen"
+  "stations": "Radio stations"
  },
  "days": {
   "tonight": [

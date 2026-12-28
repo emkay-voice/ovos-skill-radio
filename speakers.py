@@ -9,31 +9,24 @@ themselves. Where it plays:
    from, when the home knows which (`ovos.home.site.get`);
 4. else the only room with a speaker; with more, one is asked which.
 
-A room is said to the media player as an address. One that knows rooms (ovos-media-provider-peer's, on every Emkay) gets
-`house-room////:…`, and tells the speaker to play, pause and stop itself. Any other gets the station's own address with a mark
-at the end (MARK); then we stop that player, and the speaker is ours.
+A room is said to the media player as an address (ovos-media-provider-radio's rooms.py). One that knows rooms tells the speaker to
+play, pause and stop itself. Any other we stop, and the speaker is ours.
 """
-import json
 import time
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import urlsplit
 
 from ovos_broadcast_guide import norm
 from ovos_bus_client.message import Message
 from ovos_bus_client.session import SessionManager
+from ovos_media_provider_radio import own
+from ovos_media_provider_radio.rooms import ROOM, marked
+from ovos_media_provider_radio.stations import texts
 from ovos_utils.ocp import PlayerState
-
-from . import own
 
 OUTPUT = "ovos.media.output."
 SITE = "ovos.home.site.get"
 AUDIO = "mycroft.audio.is_alive"
-#: at the end of a station's address: which station it is, and the room it is for
-MARK = "#radio="
-#: an address for a media player that knows rooms, then {"room", "uri", "title", "artist"} as JSON, quoted
-ROOM = "house-room"
 PLAYERS = "ovos.common_play.list_backends"
-#: the letters a room may have more when it is said: "stuen" is "Stue", "køkkenet" is "Køkken"
-ENDING = 4
 #: seconds: before a player here that has begun is stopped, for an answer from the speakers, from the home and from a player
 BEGUN, ANSWER, QUICK = 0.3, 8, 1
 #: seconds: a player that knows rooms has asked the speaker by then; and the speaker is heard by then
@@ -42,36 +35,6 @@ ASKED, HEARD = 20, 10
 STARTED = 15
 #: a speaker that has just been told to play isn't silent yet (seconds)
 STARTING = 20
-
-
-def same_room(said, name):
-    said, name = norm(said), norm(name)
-    return bool(name) and (said == name or len(name) >= 3 and said.startswith(name) and len(said) - len(name) <= ENDING and " " not in said[len(name):])
-
-
-def marked(uri):
-    """(the station's id, the room) of an address of ours, else ("", "")."""
-    if MARK not in (uri or ""):
-        return "", ""
-    id_, _, room = uri.rpartition(MARK)[2].partition("@")
-    return unquote(id_), unquote(room)
-
-
-def in_a_room(uri):
-    """What is in an address for a player that knows rooms, else {}."""
-    if not (uri or "").startswith((ROOM + ":", ROOM + "//")):
-        return {}
-    try:
-        what = json.loads(unquote(uri[len(ROOM):].lstrip("/").lstrip(":")))
-    except ValueError:
-        return {}
-    return what if isinstance(what, dict) else {}
-
-
-def address(uri):
-    """The address of the station itself, and the same for http and https."""
-    uri = in_a_room(uri).get("uri") or (uri or "").partition(MARK)[0]
-    return uri.partition("://")[2].rstrip("/") or uri
 
 
 class Speakers:
@@ -93,6 +56,8 @@ class Speakers:
             for kind in ("stop", "pause", "resume"):
                 self.add_event(service + kind, lambda m, k=kind: self._control(k, m))
         self.add_event(PLAYERS + ".response", self.handle_players)
+        self.add_event("ovos.radio.rooms.get", self.tell_rooms)
+        self.tell_rooms()
         self._later("players", STARTED, lambda: self.bus.emit(Message(PLAYERS)))
         self._ask(OUTPUT + "get", {}, lambda answer, message: self._know(answer))
 
@@ -120,6 +85,7 @@ class Speakers:
     def _know(self, answer):
         if answer and answer.get("outputs") is not None:
             self._outputs = [o for o in answer["outputs"] if o.get("id")]
+            self.tell_rooms()
 
     def _usable(self):
         """The speakers one could be sent to without being asked for: a television isn't one."""
@@ -127,26 +93,10 @@ class Speakers:
 
     # -- the room -----------------------------------------------------------------------------------------------
 
-    def _rooms_in(self, said):
-        """"p1 i stuen" -> [("p1", "stuen")]: what may be a station, and what may be the room. A word like "in" stands
-        between them, or it is a room the house has a speaker in."""
-        if not self._outputs or self._local_only:
-            return []
-        words, found = said.split(), []
-        before = [norm(w) for w in sorted(self._texts()["in"], key=len, reverse=True)]
-        for i in range(len(words) - 1, 0, -1):            # "in the" before "in"
-            what, room = " ".join(words[:i]), " ".join(words[i:])
-            word = next((w for w in before if what.endswith(f" {w}")), None)
-            if word:
-                found.append((what[:-len(word) - 1], room))
-            elif any(same_room(room, o.get("room")) for o in self._outputs) and room.split()[0] not in before:
-                found.append((what, room))
-        return found
-
     def _bare_room(self, said):
         """"in the kitchen" -> "kitchen"."""
         said = norm(said)
-        for word in sorted((norm(w) for w in self._texts()["in"]), key=len, reverse=True):
+        for word in sorted((norm(w) for w in texts(self.lang)["in"]), key=len, reverse=True):
             if said.startswith(f"{word} "):
                 return said[len(word) + 1:]
         return said
@@ -155,16 +105,13 @@ class Speakers:
         """The media player here tells what it can play: OCP asks it too."""
         if own.BROWSER or SessionManager.get(message).session_id == "default":
             self._knows_rooms = any(ROOM in str(p.get("supported_uris")) for p in (message.data or {}).values() if isinstance(p, dict))
+            self.tell_rooms()
 
-    def _there(self, message, id_, station, room):
-        """The address of a station in a room. Somebody else's player, one that thinks here, may not know rooms."""
-        here = own.BROWSER or SessionManager.get(message).session_id == "default"
-        if here and not self._knows_rooms:
-            self.bus.emit(Message(PLAYERS))      # for the next time: it may have started after us
-        if not here or not self._knows_rooms:
-            return f"{station.url}{MARK}{quote(id_, safe='/')}@{quote(room)}"
-        what = {"room": room, "uri": station.url, "title": station.name, "artist": station.sender}
-        return f"{ROOM}////:" + quote(json.dumps(what, ensure_ascii=False, separators=(",", ":")), safe="")
+    def tell_rooms(self, message=None):
+        """ovos-media-provider-radio finds the room in "play P1 in the living room": it must know that we are here, which rooms
+        have a speaker, and whether the media player here knows rooms."""
+        rooms = list(dict.fromkeys(o["room"] for o in self._outputs if o.get("room")))
+        self.bus.emit(Message("ovos.radio.rooms", {"rooms": rooms, "player": self._knows_rooms}))
 
     # -- it is to play ------------------------------------------------------------------------------------------
 
@@ -283,6 +230,8 @@ class Speakers:
     def handle_speakers(self, message):
         """The speakers changed. When ours fell silent, somebody has turned it off."""
         self._know(message.data or {})
+        if not self._knows_rooms:                # the media player may have started after us
+            self.bus.emit(Message(PLAYERS))
         away = self._away
         if not away or self._now() < away["since"] + STARTING:
             return

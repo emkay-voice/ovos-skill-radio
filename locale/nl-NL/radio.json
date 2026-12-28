@@ -1,5 +1,4 @@
 {
- "in": ["in de", "in het", "op de", "in", "op"],
  "or": "of",
  "say": {
   "until": "{station}: {title}, tot {time}.",
@@ -25,14 +24,8 @@
   "and": "en"
  },
  "screen": {
-  "on_now": "Nu: {what}",
-  "no_browser": "Een browser kan de programma's van deze bron niet lezen. De zenders spelen, maar voor de programma's is een Emkay Home nodig.",
   "now": "Nu",
-  "stations": "Radiozenders",
-  "own": "Door jou toegevoegd",
-  "house": "Van het huis",
-  "programmes": "met programma",
-  "chosen": "gekozen"
+  "stations": "Radiozenders"
  },
  "days": {
   "tonight": [

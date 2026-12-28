@@ -7,7 +7,7 @@ emits:
   ovos.radio.guide.programmes:
     when: the house told its stations – asks for the programmes of four of them at a time
   ovos.common_play.play:
-    when: a station is chosen on the screen or in the control panel, or a recording is asked for – to the media player
+    when: a station is chosen on the screen, or a recording is asked for – to the media player
   ovos.media.output.get:
     when: the skill starts, and when nobody said where a station is to play – asks for the house's speakers and their rooms
   ovos.media.output.play:
@@ -25,23 +25,16 @@ emits:
   ovos.common_play.stop:
     when: a station for a room was given to a player that doesn't know rooms, here or on another device – to that player
   ovos.common_play.list_backends:
-    when: the skill has started, and when a room is said – asks whether the media player here knows rooms (house-room)
+    when: the skill has started, and when the house's speakers change – asks whether the media player here knows rooms (house-room)
   ovos.media.output.state:
     when: ten seconds after a speaker said yes – asks whether anything is heard
-  ovos.radio.find:
-    when: OCP runs in another process than the skill – the media providers in this package ask the skill
   ovos.common_play.player.state:
     when: a station on a speaker is over – the media player here is told that nothing plays
   ovos.local_only.status:
     when: the skill starts – asks whether the device keeps to itself
+  ovos.radio.rooms:
+    when: the house's speakers or the media player change, and when ovos-media-provider-radio asks – tells it which rooms there are
 listens:
-  ovos.radio.find:
-    does: finds the stations that "play …" names, or the latest edition of a programme, for the media providers in this package
-    group: read
-    data:
-      phrase: what is to be played
-      recording: true for "the latest episode of …"
-    reply: '{stations: [{name, sender, uri, alike, names}]}'
   ovos.radio.guide.stations:
     does: 'not in a browser: tells the stations of the providers here, to an Emkay that borrows them. The user''s own stations are not in it'
     group: read
@@ -60,68 +53,13 @@ listens:
     does: notices which station the media player plays, for "what radio programme is this?", and takes over a station for a room from a player that doesn't know rooms
   mycroft.audio.service.stop:
     does: 'there is no player where one talks from: stops the speaker. The same for pause and resume'
-  ovos.radio.stations:
-    does: 'control panel: the user''s stations and what is on now'
+  ovos.radio.changed:
+    does: 'ovos-media-provider-radio has other stations than before: learns their names, and asks for their programmes'
+  ovos.radio.rooms.get:
+    does: tells ovos-media-provider-radio which rooms there are
+  ovos.radio.now:
+    does: tells what is on now, for the page in the control panel
     group: read
-    reply: '{items: [{id, name, sender, now, plays, own, given}]}'
-  ovos.radio.play:
-    does: 'control panel: plays a station, through the media player'
-    group: control
     data:
-      id: provider/station
-    reply: '{playing} or {error}'
-  ovos.radio.station.turn:
-    does: 'control panel: takes a provider''s station out of the user''s, or puts it back'
-    group: admin
-    data:
-      id: provider/station
-    reply: '{on}'
-  ovos.radio.providers:
-    does: 'control panel: the providers installed, and the terms of those not turned on yet'
-    group: read
-    reply: '{items: [{id, name, about, on, ask, can}]}'
-  ovos.radio.provider.turn:
-    does: 'control panel: turns a provider on or off. For one with terms, on means the user has read them'
-    group: admin
-    data:
-      id: the provider
-    reply: '{on}'
-  ovos.radio.search:
-    does: 'control panel: looks for stations by name, in the providers'' and at radio-browser.info; those with programmes come first'
-    group: admin
-    data:
-      search: at least two letters
-    reply: '{items: [{id, name, more, can}]} or {error}'
-  ovos.radio.suggestions:
-    does: 'control panel: at most six stations that the providers turned on can lend programmes to, and that aren''t added yet'
-    group: read
-    reply: '{items: [{id, name, more, can}]}'
-  ovos.radio.station.add:
-    does: 'control panel: adds a station the search or a suggestion showed. One a provider only knows the name of is looked up at radio-browser.info, in the provider''s countries'
-    group: admin
-    data:
-      id: as in the answer to ovos.radio.search or ovos.radio.suggestions
-    reply: '{added} or {error}'
-  ovos.radio.own.add:
-    does: 'control panel: adds a stream, or a list of them'
-    group: admin
-    data:
-      name: what the user calls it
-      link: its address
-    reply: '{added} or {error}'
-  ovos.radio.own.remove:
-    does: 'control panel: removes one of the user''s own'
-    group: admin
-    data:
-      id: the station
-    reply: '{removed}'
-  ovos.radio.settings:
-    does: 'control panel: the address of the user''s own guide'
-    group: admin
-    reply: '{xmltv}'
-  ovos.radio.settings.save:
-    does: 'control panel: saves it'
-    group: admin
-    data:
-      xmltv: https address of an XMLTV file, or empty
-    reply: '{saved} or {error}'
+      stations: their ids
+    reply: '{now: {id: title}}'

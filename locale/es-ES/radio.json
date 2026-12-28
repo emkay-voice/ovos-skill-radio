@@ -1,5 +1,4 @@
 {
- "in": ["en la", "en el", "en"],
  "or": "o",
  "say": {
   "until": "{station}: {title}, hasta las {time}.",
@@ -25,14 +24,8 @@
   "and": "y"
  },
  "screen": {
-  "on_now": "Ahora: {what}",
-  "no_browser": "Un navegador no puede leer la programación de esta fuente. Las emisoras suenan, pero la programación necesita un Emkay Home.",
   "now": "Ahora",
-  "stations": "Emisoras",
-  "own": "Añadida por ti",
-  "house": "De la casa",
-  "programmes": "con programación",
-  "chosen": "elegida"
+  "stations": "Emisoras"
  },
  "days": {
   "tonight": [

@@ -33,7 +33,7 @@ class Entry:
 
 
 def make_providers():
-    from ovos_skill_radio.provider import Programme, RadioProvider, Station
+    from ovos_media_provider_radio.provider import Programme, RadioProvider, Station
 
     class Public(RadioProvider):
         name, title, why, days = "public", "Public", "free", 1
@@ -70,12 +70,18 @@ def make_providers():
 
 
 @pytest.fixture
-def skill(monkeypatch):
+def skill(monkeypatch, tmp_path):
+    import ovos_media_provider_radio as package
     import ovos_skill_radio
+    from ovos_media_provider_radio import stations
     from ovos_utils.fakebus import FakeBus
     from ovos_bus_client.message import Message
     providers = make_providers()
-    monkeypatch.setattr(ovos_skill_radio, "installed_providers", lambda: dict(providers))
+    monkeypatch.setattr(stations, "installed_providers", lambda: dict(providers))
+    monkeypatch.setattr(stations, "get_xdg_config_save_path", lambda: str(tmp_path))
+    monkeypatch.setattr(stations.Stations, "country", staticmethod(lambda lang: "DK"))
+    monkeypatch.setattr(stations, "_here", None)
+    monkeypatch.setattr(package, "_panel", None)
     Skill = ovos_skill_radio.RadioSkill
     Skill.__del__ = lambda self: None
     monkeypatch.setattr(Skill, "location", {"timezone": {"code": "Europe/Copenhagen"}, "city": {"state": {"country": {"code": "DK"}}}})
@@ -85,8 +91,9 @@ def skill(monkeypatch):
     bus = FakeBus()
     sent = []
     bus.on("message", lambda m: sent.append(Message.deserialize(m) if isinstance(m, str) else m))
+    package.attach(bus)
     s = Skill(bus=bus, skill_id=f"ovos-skill-radio.test{next(_ids)}")
-    s.providers_here, s.sent = providers, sent
+    s.radio, s.panel, s.providers_here, s.sent = stations.here(), package._panel, providers, sent
     s.said, s.pages, s.played = [], [], []
     s.speak = lambda text, *a, **k: s.said.append(text)
     s.gui.show_html = lambda page, **k: s.pages.append(page)
@@ -99,14 +106,6 @@ def skill(monkeypatch):
 def say(utterance, **data):
     from ovos_bus_client.message import Message
     return Message("intent", {"utterance": utterance, **data})
-
-
-def find(skill, phrase, session="default", **signals):
-    """What OCP gets from the media provider."""
-    from mediavocab import Signals
-    from ovos_skill_radio import media
-    media.running(skill)
-    return media.RadioMediaProvider().search(Signals.as_query(title=phrase, **signals), "en-US", session_id=session)
 
 
 def ask(skill, what, /, **data):

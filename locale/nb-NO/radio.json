@@ -1,5 +1,4 @@
 {
- "in": ["inne i", "ute i", "oppe i", "nede i", "i", "på"],
  "or": "eller",
  "say": {
   "until": "{station}: {title}, til {time}.",
@@ -25,14 +24,8 @@
   "and": "og"
  },
  "screen": {
-  "on_now": "Nå: {what}",
-  "no_browser": "En nettleser kan ikke lese programmet hos denne kilden. Stasjonene spiller, men programmet krever et Emkay Home.",
   "now": "Akkurat nå",
-  "stations": "Radiostasjoner",
-  "own": "Lagt til av deg",
-  "house": "Fra huset",
-  "programmes": "med program",
-  "chosen": "valgt"
+  "stations": "Radiostasjoner"
  },
  "days": {
   "tonight": [
