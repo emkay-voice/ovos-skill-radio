@@ -40,3 +40,10 @@ def test_the_panel():
     code, bus = (ROOT / "__init__.py").read_text(encoding="utf-8"), (ROOT / "docs/bus.yaml").read_text(encoding="utf-8")
     for message in re.findall(r"'(?:send|query)': 'ovos\.radio\.([\w.]+)'", str(page)):
         assert f'("{message}"' in code and f"ovos.radio.{message}:" in bus, message
+
+
+def test_the_panel_takes_the_page():
+    """A list's meta is a label: a bare "{field}" makes the control panel leave the whole page out."""
+    for block in load(ROOT / "controlpanel.json")["blocks"]:
+        if "meta" in block:
+            assert not str(block["meta"]).startswith("{") or isinstance(block["meta"], dict), block["meta"]
