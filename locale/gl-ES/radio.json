@@ -19,6 +19,7 @@
   "on_speaker": "{station} soa en {speaker}.",
   "no_speaker": "Non coñezo ningún altofalante alí.",
   "speaker_failed": "O altofalante dixo que non.",
+  "silent": "O altofalante recibiu {station}, pero non soa nada: {speaker}.",
   "local_only": "Agora non saio deste dispositivo, e a radio vén de internet.",
   "and": "e"
  },

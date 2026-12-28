@@ -19,6 +19,7 @@
   "on_speaker": "{station} spelas i {speaker}.",
   "no_speaker": "Jag känner inte till någon högtalare där.",
   "speaker_failed": "Högtalaren sa nej.",
+  "silent": "Högtalaren har fått {station}, men den är tyst: {speaker}.",
   "local_only": "Jag håller mig till den här enheten just nu, och radion kommer från nätet.",
   "and": "och"
  },

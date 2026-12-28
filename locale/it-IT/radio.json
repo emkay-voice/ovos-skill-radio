@@ -19,6 +19,7 @@
   "on_speaker": "{station} suona in {speaker}.",
   "no_speaker": "Non conosco nessun altoparlante lì.",
   "speaker_failed": "L'altoparlante ha detto di no.",
+  "silent": "L'altoparlante ha ricevuto {station}, ma resta muto: {speaker}.",
   "local_only": "Ora non esco da questo dispositivo, e la radio arriva da internet.",
   "and": "e"
  },

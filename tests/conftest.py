@@ -90,7 +90,7 @@ def skill(monkeypatch):
     s.said, s.pages, s.played = [], [], []
     s.speak = lambda text, *a, **k: s.said.append(text)
     s.gui.show_html = lambda page, **k: s.pages.append(page)
-    s.play_media = lambda entry, *a, **k: s.played.append(entry)
+    bus.on("ovos.common_play.play", lambda m: s.played.append(m.data["media"]))
     s._now = lambda: NOON
     yield s
     s.shutdown()
@@ -99,6 +99,14 @@ def skill(monkeypatch):
 def say(utterance, **data):
     from ovos_bus_client.message import Message
     return Message("intent", {"utterance": utterance, **data})
+
+
+def find(skill, phrase, session="default", **signals):
+    """What OCP gets from the media provider."""
+    from mediavocab import Signals
+    from ovos_skill_radio import media
+    media.running(skill)
+    return media.RadioMediaProvider().search(Signals.as_query(title=phrase, **signals), "en-US", session_id=session)
 
 
 def ask(skill, what, /, **data):

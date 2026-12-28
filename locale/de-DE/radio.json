@@ -19,6 +19,7 @@
   "on_speaker": "{station} läuft: {speaker}.",
   "no_speaker": "Dort kenne ich keinen Lautsprecher.",
   "speaker_failed": "Der Lautsprecher hat abgelehnt.",
+  "silent": "Der Lautsprecher hat {station} bekommen, bleibt aber stumm: {speaker}.",
   "local_only": "Ich bleibe gerade auf diesem Gerät, und das Radio kommt aus dem Internet.",
   "and": "und"
  },

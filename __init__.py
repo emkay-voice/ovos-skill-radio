@@ -13,7 +13,8 @@
 # limitations under the License.
 
 """A radio guide one can ask, and the stations to go with it. It has no stations of its own: they come from providers
-(small packages, see provider.py), from the user, and from the house. Playing them is OVOS' media player's (OCP).
+(small packages, see provider.py), from the user, and from the house. Playing them is OVOS' media player's (OCP), which
+finds them through media.py.
 
 A sentence with "radio" or a station's name in it is ours. "When is Brinkmanns briks?" may be about anything, so that is
 answered through common query, and only when there is such a programme. See README.md.
@@ -31,17 +32,17 @@ from ovos_broadcast_guide import (after, asked, clock, country, day_said, key, m
                                   said_as, search, strip_days, sure, window)
 from ovos_bus_client.message import Message
 from ovos_bus_client.session import SessionManager
+from ovos_spec_tools import expand
 from ovos_utils import classproperty
 from ovos_utils.ocp import MediaEntry, MediaType, PlaybackType
 from ovos_utils.process_utils import RuntimeRequirements
 from ovos_workshop.decorators import common_query, intent_handler
-from ovos_workshop.decorators.ocp import ocp_search
-from ovos_workshop.skills.common_play import OVOSCommonPlaybackSkill
+from ovos_workshop.skills.ovos import OVOSSkill
 
-from . import own
+from . import media, own
 from .programmes import Kept
 from .provider import ENTRY_POINT, Programme, RadioProvider, Station, fetch, fits
-from .speakers import MARK, Speakers, marked
+from .speakers import MARK, Speakers, in_a_room, marked
 
 BUS = "ovos.radio."
 #: what the skill in the house is asked by the one on an Emkay (lent by ovos-PHAL-plugin-peers)
@@ -73,9 +74,8 @@ LETTERS, MOST_FOUND, MOST_SUGGESTED = 2, 20, 6
 #: the control panel waits about this long for an answer (seconds)
 PATIENCE = 6
 KNOWN = "known:"
-#: providers whose every result is a radio station
-CATALOGUES = ("pyradios", "my-radio", "radio-browser", "tunein")
-MEDIA = [MediaType.GENERIC, MediaType.RADIO, MediaType.AUDIO]
+#: media providers whose every result is a radio station
+STATIONS = (media.NAME, "pyradios", "my-radio", "radio-browser", "tunein")
 
 
 def installed_providers():
@@ -110,7 +110,7 @@ class Lent(RadioProvider):
         return self.provider.lend(start, end, {s: self.names[s] for s in stations})
 
 
-class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
+class RadioSkill(Speakers, OVOSSkill):
 
     @classproperty
     def runtime_requirements(self):
@@ -132,8 +132,7 @@ class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
         self._local_only = False
         self._timers = {}
         self._taught = {}                        # {intent: the sentences learned}
-        super().__init__(*args, skill_voc_filename="radio", supported_media=MEDIA, playback_handler=self.on_play,
-                         pause_handler=self.on_pause, resume_handler=self.on_resume, **kwargs)
+        super().__init__(*args, **kwargs)
 
     # -- providers and stations -------------------------------------------------------------
 
@@ -145,6 +144,7 @@ class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
             pass
         self._start_speakers()
         self.add_event("ovos.common_play.play", self.handle_play)
+        self.add_event(media.FIND, self.handle_find)
         for msg_type in ("ovos.common_play.stop", "mycroft.stop"):
             self.add_event(msg_type, self.handle_stopped)
         for msg_type in ("ovos.local_only.changed", "ovos.local_only.status.response"):
@@ -164,6 +164,7 @@ class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
                                   ("settings", self.panel_settings), ("settings.save", self.panel_settings_save)):
             self.add_event(BUS + msg_type, handler)
         self._load_providers()
+        media.running(self)
         self._teach()
         self.bus.emit(Message("ovos.local_only.status"))
         self._later("house", LEARN, self._ask_house)
@@ -220,6 +221,7 @@ class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
             self._changed()
 
     def shutdown(self):
+        media.running(None)
         for timer in self._timers.values():
             timer.cancel()
         for provider in self._providers.values():
@@ -439,28 +441,27 @@ class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
 
     # -- through OCP -----------------------------------------------------------------------------
 
-    def _entry(self, url, title, by="", sure_=100, media=MediaType.RADIO, playback=PlaybackType.AUDIO):
-        return MediaEntry(uri=url, title=title, artist=by, match_confidence=sure_, skill_id=self.skill_id, media_type=media,
-                          playback=playback, skill_icon=self.skill_icon)
-
-    @ocp_search()
-    def search_radio(self, phrase, media_type):
-        """"Play P1": a station here, by its name. Anything else is the catalogues'."""
-        if media_type not in MEDIA or self._local_only:
-            return
-        said, lineup = norm(phrase), self._lineup()
-        best = self._called(said, lineup)
-        for id_, alike in best.items():
-            yield self._entry(lineup[id_].url, lineup[id_].name, lineup[id_].sender, round(alike * 100))
-        for what, room in [] if best else self._rooms_in(said):
+    def find(self, message):
+        """"Play P1": the stations of that name that can be played, for media.py. "Play P1 in the living room": they are
+        for a speaker there."""
+        said, lineup = norm(message.data.get("phrase") or ""), self._lineup()
+        if not said or self._local_only:
+            return []
+        if message.data.get("recording"):
+            words = self._latest_of(said)
+            title, p = self._recording(words) if words else ("", None)
+            return [{"name": p.title, "sender": title, "alike": 1.0, "names": [p.title], "uri": p.url}] if p else []
+        for what, room in [(said, ""), *self._rooms_in(said)]:
             best = self._called(what, lineup)
-            for id_, alike in best.items():
-                # the player leaves it to us; where there is none, OCP only takes what an audio service could play
-                for playback, less in ((PlaybackType.SKILL, 0), (PlaybackType.AUDIO, 1)):
-                    yield self._entry(self._there(lineup[id_].url, id_, room), lineup[id_].name, lineup[id_].sender, round(alike * 100) - less,
-                                      playback=playback)
             if best:
-                return
+                names = {id_: {lineup[id_].name, *lineup[id_].says} for id_ in best}
+                return [{"name": lineup[id_].name, "sender": lineup[id_].sender, "alike": alike, "names": sorted(names[id_]),
+                         "uri": self._there(message, id_, lineup[id_], room) if room else lineup[id_].url} for id_, alike in best.items()]
+        return []
+
+    def handle_find(self, message):
+        """OCP runs in another process."""
+        self._reply(message, stations=self.find(message))
 
     def _called(self, said, lineup):
         """{station: how alike} of those that can be played and are called so."""
@@ -472,38 +473,73 @@ class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
                 best[id_] = alike
         return best
 
-    def _voc(self):
-        folder = Path(__file__).parent / "locale" / self.lang
-        file = (folder if folder.is_dir() else folder.parent / "en-US") / "radio.voc"
-        return [w for w in file.read_text(encoding="utf-8").splitlines() if w]
+    def _latest_of(self, said):
+        """The programme in "the latest episode of Brinkmanns briks", as latest.intent has it. OCP has taken "play" off."""
+        for line in self._file("latest.intent"):
+            rest = re.sub(r"^(\([^)]*\)|\S+)\s+", "", line)
+            for sentence in expand(rest.replace("{programme}", "PROGRAMME")):
+                m = re.fullmatch(norm(sentence).replace("programme", "(.+)"), said)
+                if m:
+                    return strip_days(m[1], self._texts()["days"])
+        return ""
 
-    def _play(self, id_):
-        """Screen and panel go the same way as "play …"."""
+    def _recording(self, words):
+        """(who has it, the latest edition), or ("", None)."""
+        for name, provider in self._providers.items():
+            if self._is_on(name):
+                try:
+                    p = provider.latest(words, self.lang)
+                except Exception as e:  # noqa: BLE001
+                    self.log.warning(f"no recordings from {name}: {e}")
+                    continue
+                if p and own.good(p.url):
+                    return provider.title or name, p
+        return "", None
+
+    def _file(self, name):
+        folder = Path(__file__).parent / "locale" / self.lang
+        file = (folder if folder.is_dir() else folder.parent / "en-US") / name
+        return [line for line in file.read_text(encoding="utf-8").splitlines() if line]
+
+    def _voc(self):
+        return self._file("radio.voc")
+
+    def _start(self, message, url, title, by="", kind=MediaType.RADIO):
+        """What is chosen by a button or an intent: straight to the player. `message` is what asked for it."""
+        entry = MediaEntry(uri=url, title=title, artist=by, match_confidence=100, skill_id=media.NAME if kind == MediaType.RADIO else media.RECORDINGS, media_type=kind,
+                           playback=PlaybackType.AUDIO).as_dict
+        self.bus.emit(message.forward("ovos.common_play.play", {"media": entry, "disambiguation": [entry], "playlist": [entry]}))
+
+    def _play(self, id_, message=None):
         s = self._lineup().get(id_)
         if not s or not s.url or self._local_only:
             return False
-        self.play_media(self._entry(s.url, s.name, s.sender).as_dict)
+        self._start(message or Message(""), s.url, s.name, s.sender)
         return True
 
     def handle_play(self, message):
         """The media player starts something: is it a station we know, whoever found it?"""
-        media = message.data.get("media") or {}
-        lineup, uri, title = self._lineup(), media.get("uri") or "", media.get("title") or ""
+        playing = message.data.get("media") or {}
+        lineup, uri, title = self._lineup(), playing.get("uri") or "", playing.get("title") or ""
         if MARK in uri:                          # for a room: it is on the air when a speaker has said yes
             if marked(uri)[0] in lineup:
                 self._for_a_room(message, uri)
             return
+        there = in_a_room(uri)
+        uri = there.get("uri") or uri
         # OCP stamps what it plays with the question's media type, not the station's
-        self._on_air_name = title if media.get("media_type") == MediaType.RADIO or media.get("skill_id") in CATALOGUES else ""
+        self._on_air_name = title if playing.get("media_type") == MediaType.RADIO or playing.get("skill_id") in STATIONS else ""
         self._on_air = next((id_ for id_, s in lineup.items() if s.url and s.url == uri), None) or \
             {key(n): id_ for n, id_ in reversed(self._names(lineup).items())}.get(key(re.sub(r"\(.*?\)", "", title)))      # "DR P1 (AAC)"
+        self._player_took_it(message, self._on_air, there.get("room") if self._on_air else "")
 
     def handle_stopped(self, message):
-        if self._away:                           # it plays in a room, and only the one who asked for it stops it from elsewhere
-            if not self._away["here"] and SessionManager.get(message).session_id == self._away["session"]:
+        if self._away and not self._away["here"]:        # in a room, and only the one who asked for it stops it from elsewhere
+            if SessionManager.get(message).session_id == self._away["session"]:
                 self._come_home()
             return
-        self._on_air, self._on_air_name = None, ""
+        self._away = self._on_air = None         # the player here tells the speaker itself
+        self._on_air_name = ""
 
     def handle_screen_play(self, message):
         self._play((message.data or {}).get("station"))
@@ -688,22 +724,17 @@ class RadioSkill(Speakers, OVOSCommonPlaybackSkill):
 
     @intent_handler("latest.intent")
     def handle_latest(self, message):
-        """"Play the latest episode of Brinkmanns briks": a provider that may play recordings has it."""
+        """"Listen to the latest episode of Brinkmanns briks": a provider that may play recordings has it. OCP takes what
+        begins with "play", and asks media.py."""
         words = strip_days(message.data.get("programme"), self._texts()["days"])
         if self._local_only:
             self._say("local_only")
             return
-        for name, provider in self._providers.items():
-            if self._is_on(name):
-                try:
-                    p = provider.latest(words, self.lang)
-                except Exception as e:  # noqa: BLE001
-                    self.log.warning(f"no recordings from {name}: {e}")
-                    continue
-                if p and own.good(p.url):
-                    self.play_media(self._entry(p.url, p.title, provider.title or name, media=MediaType.PODCAST).as_dict)
-                    return
-        self._say("no_latest", title=words)
+        title, p = self._recording(words)
+        if p:
+            self._start(message, p.url, p.title, title, MediaType.PODCAST)
+        else:
+            self._say("no_latest", title=words)
 
     @intent_handler("list.intent")
     def handle_list(self, message):

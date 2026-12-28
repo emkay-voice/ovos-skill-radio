@@ -23,12 +23,25 @@ emits:
   mycroft.audio.is_alive:
     when: the same – asks whether there is an audio service here after all
   ovos.common_play.stop:
-    when: a station for a room was given to a player on another device, that can't play it – to that device
+    when: a station for a room was given to a player that doesn't know rooms, here or on another device – to that player
+  ovos.common_play.list_backends:
+    when: the skill has started, and when a room is said – asks whether the media player here knows rooms (house-room)
+  ovos.media.output.state:
+    when: ten seconds after a speaker said yes – asks whether anything is heard
+  ovos.radio.find:
+    when: OCP runs in another process than the skill – the media providers in this package ask the skill
   ovos.common_play.player.state:
     when: a station on a speaker is over – the media player here is told that nothing plays
   ovos.local_only.status:
     when: the skill starts – asks whether the device keeps to itself
 listens:
+  ovos.radio.find:
+    does: finds the stations that "play …" names, or the latest edition of a programme, for the media providers in this package
+    group: read
+    data:
+      phrase: what is to be played
+      recording: true for "the latest episode of …"
+    reply: '{stations: [{name, sender, uri, alike, names}]}'
   ovos.radio.guide.stations:
     does: 'not in a browser: tells the stations of the providers here, to an Emkay that borrows them. The user''s own stations are not in it'
     group: read
@@ -44,7 +57,9 @@ listens:
   mycroft.audio.service.play:
     does: 'OCP has found no player where one talks from: a station of ours goes to a speaker, when there is no audio service here either'
   ovos.common_play.play:
-    does: notices which station the media player plays, for "what radio programme is this?"
+    does: notices which station the media player plays, for "what radio programme is this?", and takes over a station for a room from a player that doesn't know rooms
+  mycroft.audio.service.stop:
+    does: 'there is no player where one talks from: stops the speaker. The same for pause and resume'
   ovos.radio.stations:
     does: 'control panel: the user''s stations and what is on now'
     group: read

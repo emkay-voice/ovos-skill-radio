@@ -8,7 +8,12 @@ themselves. Where it plays:
 3. nothing said and no player (the house itself, or a voice device of Home Assistant's): the speaker in the room one talks
    from, when the home knows which (`ovos.home.site.get`);
 4. else the only room with a speaker; with more, one is asked which.
+
+A room is said to the media player as an address. One that knows rooms (ovos-media-provider-peer's, on every Emkay) gets
+`house-room////:…`, and tells the speaker to play, pause and stop itself. Any other gets the station's own address with a mark
+at the end (MARK); then we stop that player, and the speaker is ours.
 """
+import json
 import time
 from urllib.parse import quote, unquote, urlsplit
 
@@ -24,10 +29,17 @@ SITE = "ovos.home.site.get"
 AUDIO = "mycroft.audio.is_alive"
 #: at the end of a station's address: which station it is, and the room it is for
 MARK = "#radio="
+#: an address for a media player that knows rooms, then {"room", "uri", "title", "artist"} as JSON, quoted
+ROOM = "house-room"
+PLAYERS = "ovos.common_play.list_backends"
 #: the letters a room may have more when it is said: "stuen" is "Stue", "køkkenet" is "Køkken"
 ENDING = 4
-#: seconds: before a player that doesn't answer isn't there, for an answer from the speakers, from the home and from a player
-NO_PLAYER, ANSWER, QUICK = 2, 8, 1
+#: seconds: before a player here that has begun is stopped, for an answer from the speakers, from the home and from a player
+BEGUN, ANSWER, QUICK = 0.3, 8, 1
+#: seconds: a player that knows rooms has asked the speaker by then; and the speaker is heard by then
+ASKED, HEARD = 20, 10
+#: the media player here is up by then (seconds)
+STARTED = 15
 #: a speaker that has just been told to play isn't silent yet (seconds)
 STARTING = 20
 
@@ -45,6 +57,23 @@ def marked(uri):
     return unquote(id_), unquote(room)
 
 
+def in_a_room(uri):
+    """What is in an address for a player that knows rooms, else {}."""
+    if not (uri or "").startswith((ROOM + ":", ROOM + "//")):
+        return {}
+    try:
+        what = json.loads(unquote(uri[len(ROOM):].lstrip("/").lstrip(":")))
+    except ValueError:
+        return {}
+    return what if isinstance(what, dict) else {}
+
+
+def address(uri):
+    """The address of the station itself, and the same for http and https."""
+    uri = in_a_room(uri).get("uri") or (uri or "").partition(MARK)[0]
+    return uri.partition("://")[2].rstrip("/") or uri
+
+
 class Speakers:
     """The part of the skill that knows the house's speakers."""
 
@@ -53,11 +82,18 @@ class Speakers:
         self._away = None                        # what plays on one: {"output", "name", "station", "since", "here", "session"}
         self._asks = {}                          # questions still open: {type: (what to do with the answer, the message)}
         self._heard = ("", 0.0)                  # the last address nobody here could play, and when
+        self._knows_rooms = False                # whether the media player here does
+        self._expected = None                    # what it was given for a room: (station's id, room, the message, when)
         self.add_event(OUTPUT + "changed", self.handle_speakers)
-        for asked in (SITE, AUDIO, *(OUTPUT + kind for kind in ("get", "play", "stop", "pause", "resume"))):
+        for asked in (SITE, AUDIO, *(OUTPUT + kind for kind in ("get", "play", "state", "stop", "pause", "resume"))):
             self.add_event(asked + ".response", lambda m, a=asked: self._answered(a, m))
         for msg_type in ("mycroft.audio.service.play", "ovos.audio.service.play"):
             self.add_event(msg_type, self.handle_nobody_plays)
+        for service in ("mycroft.audio.service.", "ovos.audio.service."):
+            for kind in ("stop", "pause", "resume"):
+                self.add_event(service + kind, lambda m, k=kind: self._control(k, m))
+        self.add_event(PLAYERS + ".response", self.handle_players)
+        self._later("players", STARTED, lambda: self.bus.emit(Message(PLAYERS)))
         self._ask(OUTPUT + "get", {}, lambda answer, message: self._know(answer))
 
     # -- asking: the answer isn't waited for, since in a browser nothing else would run --------------------
@@ -76,6 +112,10 @@ class Speakers:
             timer.cancel()
         if then:
             then(answer.data or {} if answer else None, message)
+        elif answer and asked == OUTPUT + "play" and self._expected:      # the player asked, not we
+            (id_, room, message, when), self._expected = self._expected, None
+            if time.monotonic() - when < ASKED:
+                self._speaker_said(answer.data or {}, message, id_, room, here=True)
 
     def _know(self, answer):
         if answer and answer.get("outputs") is not None:
@@ -111,32 +151,37 @@ class Speakers:
                 return said[len(word) + 1:]
         return said
 
-    @staticmethod
-    def _there(url, id_, room):
-        return f"{url}{MARK}{quote(id_, safe='/')}@{quote(room)}"
+    def handle_players(self, message):
+        """The media player here tells what it can play: OCP asks it too."""
+        if own.BROWSER or SessionManager.get(message).session_id == "default":
+            self._knows_rooms = any(ROOM in str(p.get("supported_uris")) for p in (message.data or {}).values() if isinstance(p, dict))
+
+    def _there(self, message, id_, station, room):
+        """The address of a station in a room. Somebody else's player, one that thinks here, may not know rooms."""
+        here = own.BROWSER or SessionManager.get(message).session_id == "default"
+        if here and not self._knows_rooms:
+            self.bus.emit(Message(PLAYERS))      # for the next time: it may have started after us
+        if not here or not self._knows_rooms:
+            return f"{station.url}{MARK}{quote(id_, safe='/')}@{quote(room)}"
+        what = {"room": room, "uri": station.url, "title": station.name, "artist": station.sender}
+        return f"{ROOM}////:" + quote(json.dumps(what, ensure_ascii=False, separators=(",", ":")), safe="")
 
     # -- it is to play ------------------------------------------------------------------------------------------
 
-    def on_play(self, message):
-        """The media player gives us what is for a room."""
-        id_, room = marked(message.data.get("uri") or (message.data.get("media") or {}).get("uri"))
-        waiting = self._timers.pop("alone", None)
-        if waiting:
-            waiting.cancel()
-        if id_:
-            self._send(message, id_, room=room, here=True)
+    def _player_took_it(self, message, id_, room):
+        """The media player starts something. A room: it asks the speaker, and we tell what came of it."""
+        if self._away and self._away["here"] and not room:       # it goes from one of its players to another, and forgets the speaker
+            self._ask(OUTPUT + "stop", {"output": self._away["output"]})
+            self._away = None
+        self._expected = (id_, room, message, time.monotonic()) if room else None
 
     def _for_a_room(self, message, uri):
-        """The media player starts something for a room. It is on the Emkay one talks to, and this may be the house: then it
-        never comes back here (on_play), and we do it."""
-        if own.BROWSER:                          # there the player is always here
-            return
-
-        def alone():
+        """A media player got an address that is for a room, and plays it where it is: here, or on the Emkay one talks to."""
+        def begun():
             id_, room = marked(uri)
-            self.bus.emit(message.forward("ovos.common_play.stop", {}))       # that player believes that it plays
+            self.bus.emit(message.forward("ovos.common_play.stop", {}))
             self._send(message, id_, room=room)
-        self._later("alone", NO_PLAYER, alone)
+        self._later("begun", BEGUN, begun)
 
     def handle_nobody_plays(self, message):
         """OCP has found no player where one talks from, and hands the address to the audio service. Is there none here
@@ -152,7 +197,7 @@ class Speakers:
             return
         self._heard = (uri, time.monotonic())
         if room:
-            self.bus.emit(message.forward("mycroft.audio.service.stop", {}))
+            self.bus.emit(message.forward("mycroft.audio.service.stop", {"by": self.skill_id}))
             self._send(message, id_, room=room)
             return
         self._ask(AUDIO, {}, lambda answer, m: None if answer is not None else self._where(m, id_), message, QUICK)
@@ -194,8 +239,8 @@ class Speakers:
         """`message` is looked for by speak(): the one who asked is the one to hear it."""
         self._say(name, **values)
 
-    def _send(self, message, id_, room="", output="", here=False):
-        """To a speaker, which fetches the station's address itself. `here`: the media player on this device started it."""
+    def _send(self, message, id_, room="", output=""):
+        """To a speaker, which fetches the station's address itself."""
         station = self._lineup().get(id_)
         if self._local_only or not station or not station.url:
             self._say_to(message, "local_only" if self._local_only else "no_speaker")
@@ -204,21 +249,34 @@ class Speakers:
         if urlsplit(station.url).path.endswith(".m3u8"):
             what["mime"] = "application/vnd.apple.mpegurl"
 
-        def answered(answer, message):
-            if not answer or answer.get("ok") is False:
-                code = ((answer or {}).get("error") or {}).get("code") or "no_room"
-                self._say_to(message, "no_speaker" if code in ("no_room", "not_found") else "speaker_failed")
-                if here:
-                    self._player_stopped()
-                return
-            there = answer.get("output") or {}
-            if self._away and self._away["output"] != there.get("id"):
-                self._ask(OUTPUT + "stop", {"output": self._away["output"]})
-            self._away = {"output": there.get("id") or "", "name": there.get("name") or there.get("room") or room, "station": id_,
-                          "since": self._now(), "here": here, "session": SessionManager.get(message).session_id}
-            self._on_air, self._on_air_name = id_, station.name
-            self._say_to(message, "on_speaker", station=station.name, speaker=there.get("room") or self._away["name"])
-        self._ask(OUTPUT + "play", {k: v for k, v in what.items() if v}, answered, message)
+        self._ask(OUTPUT + "play", {k: v for k, v in what.items() if v}, lambda answer, m: self._speaker_said(answer, m, id_, room), message)
+
+    def _speaker_said(self, answer, message, id_, room, here=False):
+        """What the speaker said to it. `here`: the media player on this device asked it, and tells it to stop too."""
+        station = self._lineup().get(id_)
+        if not answer or answer.get("ok") is False or not station:
+            code = ((answer or {}).get("error") or {}).get("code") or "no_room"
+            self._say_to(message, "no_speaker" if code in ("no_room", "not_found") else "speaker_failed")
+            return
+        there, session = answer.get("output") or {}, SessionManager.get(message)
+        if self._away and self._away["output"] != there.get("id"):
+            self._ask(OUTPUT + "stop", {"output": self._away["output"]})
+        self._away = away = {"output": there.get("id") or "", "name": there.get("room") or there.get("name") or room, "station": id_,
+                             "since": self._now(), "here": here, "session": session.session_id}
+        self._on_air, self._on_air_name = id_, station.name
+        if not here and hasattr(session, "activate_skill"):      # OCP has nothing playing there: "stop" is for us
+            session.activate_skill(self.skill_id)
+            message.context["session"] = session.serialize()
+        self._say_to(message, "on_speaker", station=station.name, speaker=away["name"])
+        self._later("heard", HEARD, lambda: self._is_it_heard(message, away))
+
+    def _is_it_heard(self, message, away):
+        """A speaker can say yes, and be silent all the same: it can't reach the station."""
+        def told(answer, message):
+            if self._away is away and answer and answer.get("ok") is not False and answer.get("state") == "idle":
+                self._say_to(message, "silent", station=self._on_air_name, speaker=away["name"])
+        if self._away is away:
+            self._ask(OUTPUT + "state", {"output": away["output"]}, told, message)
 
     # -- while it plays there ---------------------------------------------------------------------------------------
 
@@ -247,19 +305,18 @@ class Speakers:
     def _player_stopped(self):
         self.bus.emit(Message("ovos.common_play.player.state", {"state": PlayerState.STOPPED}))
 
-    def on_pause(self, message=None):
-        if self._away:
-            self._ask(OUTPUT + "pause", {"output": self._away["output"]})
-        return bool(self._away)
-
-    def on_resume(self, message=None):
-        if self._away:
-            self._ask(OUTPUT + "resume", {"output": self._away["output"]})
-        return bool(self._away)
+    def _control(self, kind, message):
+        """OCP found no player where one talks from, and tells the audio service: "pause", "resume" and "stop"."""
+        away = self._away
+        if away and not away["here"] and (message.data or {}).get("by") != self.skill_id and \
+                SessionManager.get(message).session_id == away["session"]:
+            if kind == "stop":
+                self._come_home()
+            else:
+                self._ask(OUTPUT + kind, {"output": away["output"]})
 
     def can_stop(self, message=None) -> bool:
-        return bool(self._away)
+        return bool(self._away) and not self._away["here"]
 
     def stop(self):
-        return self._come_home()
-
+        return self.can_stop() and self._come_home()

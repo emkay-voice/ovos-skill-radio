@@ -19,6 +19,7 @@
   "on_speaker": "{station} está a tocar em {speaker}.",
   "no_speaker": "Não conheço nenhuma coluna aí.",
   "speaker_failed": "A coluna disse que não.",
+  "silent": "A coluna recebeu {station}, mas não se ouve nada: {speaker}.",
   "local_only": "Agora não saio deste dispositivo, e a rádio vem da internet.",
   "and": "e"
  },

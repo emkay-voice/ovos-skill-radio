@@ -19,6 +19,7 @@
   "on_speaker": "{station} entzungai: {speaker}.",
   "no_speaker": "Ez dut han bozgorailurik ezagutzen.",
   "speaker_failed": "Bozgorailuak ezetz esan du.",
+  "silent": "Bozgorailuak {station} jaso du, baina isilik dago: {speaker}.",
   "local_only": "Orain gailu honetan geratzen naiz, eta irratia internetetik dator.",
   "and": "eta"
  },

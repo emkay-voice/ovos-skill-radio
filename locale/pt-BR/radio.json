@@ -19,6 +19,7 @@
   "on_speaker": "{station} está tocando em {speaker}.",
   "no_speaker": "Não conheço nenhuma caixa de som aí.",
   "speaker_failed": "A caixa de som disse que não.",
+  "silent": "A caixa de som recebeu {station}, mas não sai som: {speaker}.",
   "local_only": "Agora não saio deste dispositivo, e a rádio vem da internet.",
   "and": "e"
  },

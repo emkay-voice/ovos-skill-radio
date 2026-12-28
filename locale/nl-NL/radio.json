@@ -19,6 +19,7 @@
   "on_speaker": "{station} speelt in {speaker}.",
   "no_speaker": "Ik ken daar geen luidspreker.",
   "speaker_failed": "De luidspreker zei nee.",
+  "silent": "De luidspreker heeft {station} gekregen, maar blijft stil: {speaker}.",
   "local_only": "Ik blijf nu op dit apparaat, en de radio komt van internet.",
   "and": "en"
  },

@@ -19,6 +19,7 @@
   "on_speaker": "{station} sona a {speaker}.",
   "no_speaker": "No conec cap altaveu allà.",
   "speaker_failed": "L'altaveu ha dit que no.",
+  "silent": "L'altaveu ha acceptat {station}, però no sona res: {speaker}.",
   "local_only": "Ara no surto d'aquest dispositiu, i la ràdio ve d'internet.",
   "and": "i"
  },

@@ -2,9 +2,12 @@
 import json
 
 import pytest
-from conftest import H, NOON, ask, say
+from conftest import ask, find, H, LANGS, NOON, say
+from ovos_broadcast_guide import norm
 from ovos_bus_client.message import Message
+from ovos_spec_tools import expand
 from ovos_skill_radio import own
+from mediavocab import MediaType as MV, StreamMode
 from ovos_utils.ocp import MediaType, PlaybackType
 
 
@@ -82,12 +85,48 @@ def test_offline(skill):
 
 
 def test_play_by_name(skill):
-    found = {p: [e for e in skill.search_radio(p, MediaType.GENERIC)] for p in ("p1", "p 1", "radio p2", "p4 københavn", "p3", "some music", "p")}
-    assert [e.title for e in found["p1"]] == [e.title for e in found["p 1"]] == ["P1"] and found["radio p2"][0].title == "P2"
+    found = {p: find(skill, p) for p in ("p1", "p 1", "radio p2", "p4 københavn", "p3", "some music", "p")}
+    assert [r.work.title for r in found["p1"]] == [r.work.title for r in found["p 1"]] == ["P1"] and found["radio p2"][0].work.title == "P2"
     assert found["p4 københavn"][0].uri == "https://radio.example.org/p4.mp3" and not found["p3"] and not found["some music"] and not found["p"]
-    e = found["p1"][0]
-    assert e.playback == PlaybackType.AUDIO and e.media_type == MediaType.RADIO and e.match_confidence == 100
-    assert not list(skill.search_radio("p1", MediaType.MOVIE))
+    r = found["p1"][0]
+    assert r.work.media_type == MV.RADIO and r.work.episode is r.work.runtime is None and r.stream_mode == StreamMode.CONTINUOUS and r.match_confidence == 1
+    assert find(skill, "p1", medium=MV.RADIO) and not find(skill, "p1", medium=MV.MOVIE) and not find(skill, "")
+
+
+def test_play_the_latest(skill, monkeypatch):
+    from mediavocab import Signals
+    from ovos_skill_radio import media
+    media.running(skill)
+    ask_for = lambda said, lang, **k: media.RecordingsMediaProvider().search(Signals.as_query(title=said, **k), lang)      # noqa: E731
+    r, = ask_for("the latest episode of the good hour", "en-US", medium=MV.PODCAST)
+    assert (r.work.title, r.uri, r.stream_mode) == ("The good hour: Last week", "https://radio.example.org/rec.mp3", StreamMode.ON_DEMAND)
+    assert not ask_for("the latest episode of x", "en-US") and not ask_for("the good hour", "en-US") and not find(skill, "the latest episode of the good hour")
+    for lang in LANGS:                           # every language's sentences, without the word for "play"
+        monkeypatch.setattr(type(skill), "lang", lang)
+        first = expand(skill._file("latest.intent")[0].replace("{programme}", "Brinkmanns Briks"))[0].split(" ", 1)[1]
+        assert skill._latest_of(norm(first)) == "brinkmanns briks", first
+
+
+def test_ocp_in_another_process(skill, monkeypatch):
+    from ovos_skill_radio import media
+    monkeypatch.setattr(media, "_client", lambda: skill.bus)
+    monkeypatch.setattr(media, "running", lambda s: None)
+    monkeypatch.setattr(media, "_skill", None)
+    assert [r.uri for r in find(skill, "p1")] == ["https://radio.example.org/p1.mp3"] and find(skill, "p7") == []
+
+
+def test_a_station_comes_once(skill):
+    """What a catalogue finds of the same stations is left out."""
+    from ovos_skill_radio import media
+    def row(who, title, uri, **more):
+        return {"skill_id": who, "title": title, "uri": uri, **more}
+    ours = [row("radio", r.work.title, r.uri) for r in find(skill, "p1")]
+    others = [row("pyradios", "P1", "http://radio.example.org/p1.mp3/"), row("pyradios", "Public P1 (AAC)", "https://e.org/aac"), row("pyradios", "The Old Public P1", "https://radio.example.org/low"),
+              row("peer", "P1", "https://house/1", length=-1)]
+    stay = [row("pyradios", "P1 Dansk", "https://e.org/2"), row("pyradios", "Swedish P1", "https://e.org/3"), row("pyradios", "P1 Extra", "https://radio.example.org/x"), row("peer", "P1", "https://house/song", length=180000), row("other", "P1", "https://e.org/film")]
+    assert media.once(others + ours + stay) == ours + stay
+    assert media.once(others + stay) == others + stay        # not ours: OCP's own business
+    assert [r["title"] for r in media.once([row("pyradios", "P2", "https://radio.example.org/p2.mp3")])] == ["P2"]
 
 
 def test_this_and_after(skill):
@@ -120,7 +159,7 @@ def test_local_only(skill):
     skill.bus.emit(Message("ovos.local_only.changed", {"enabled": True}))
     skill.handle_now(say("what is on the radio"))
     assert "keeping to this device" in skill.said[0] and not skill.providers_here["public"].provider.asked
-    assert not list(skill.search_radio("p1", MediaType.RADIO)) and "error" in ask(skill, "play", id="public/p1")
+    assert not find(skill, "p1") and "error" in ask(skill, "play", id="public/p1")
 
 
 def test_a_browser_asks_the_house(skill, monkeypatch):
