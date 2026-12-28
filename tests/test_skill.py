@@ -103,6 +103,22 @@ def test_latest_through_the_media_player(skill):
     assert "episode of x" in skill.said[0]
 
 
+def test_there_is_none_from_that_day(skill):
+    def speaks(dialog):
+        skill.bus.emit(Message("speak", {"utterance": "…", "meta": {"dialog": dialog}}))
+    asked = {"title": "genstart", "day": "december 26", "nearest": "december 23", "session": "default"}
+    speaks("cant.play")
+    skill.bus.emit(Message("ovos.radio.missed", asked))
+    speaks("just.one.moment")
+    assert not skill.said                         # somebody else may have it
+    speaks("cant.play")
+    speaks("cant.play")
+    assert skill.said == ["There is no genstart from december 26. The nearest one is from december 23."]
+    skill.bus.emit(Message("ovos.radio.missed", {**asked, "session": "the kitchen's"}))
+    speaks("cant.play")
+    assert len(skill.said) == 1                   # that was said to another
+
+
 def test_list(skill):
     skill.handle_list(say("which radio stations do you know"))
     assert skill.said == ["I know these stations: P1 and P2."]

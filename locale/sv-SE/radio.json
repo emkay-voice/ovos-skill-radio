@@ -15,6 +15,7 @@
   "list": "Jag känner till de här stationerna: {list}.",
   "list_many": "Jag känner till {count} stationer. Bland andra {list}.",
   "not_playing": "Det programmet känner jag inte till. Ingen station jag känner spelar.",
+  "no_such_day": "Det finns ingen {title} från {day}. Den närmaste är från {nearest}.",
   "no_latest": "Jag hittar inget avsnitt av {title} att spela.",
   "on_speaker": "{station} spelas i {speaker}.",
   "no_speaker": "Jag känner inte till någon högtalare där.",

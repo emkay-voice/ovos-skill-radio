@@ -15,6 +15,7 @@
   "list": "Ik ken deze zenders: {list}.",
   "list_many": "Ik ken {count} zenders. Onder andere {list}.",
   "not_playing": "Dat programma ken ik niet. Er speelt geen zender die ik ken.",
+  "no_such_day": "Er is geen {title} van {day}. De dichtstbijzijnde is van {nearest}.",
   "no_latest": "Ik kan geen aflevering van {title} vinden om af te spelen.",
   "on_speaker": "{station} speelt in {speaker}.",
   "no_speaker": "Ik ken daar geen luidspreker.",

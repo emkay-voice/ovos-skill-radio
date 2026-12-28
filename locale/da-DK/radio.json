@@ -15,6 +15,7 @@
   "list": "Jeg kender de her stationer: {list}.",
   "list_many": "Jeg kender {count} stationer. Blandt andre {list}.",
   "not_playing": "Det program kender jeg ikke. Der spiller ikke nogen station, jeg kender.",
+  "no_such_day": "Der er ingen {title} fra {day}. Den nærmeste er fra {nearest}.",
   "no_latest": "Jeg kan ikke finde en udgave af {title}, jeg kan spille.",
   "on_speaker": "{station} spiller i {speaker}.",
   "no_speaker": "Jeg kender ingen højttaler dér.",

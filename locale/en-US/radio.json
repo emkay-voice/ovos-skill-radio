@@ -15,6 +15,7 @@
   "list": "I know these stations: {list}.",
   "list_many": "I know {count} stations. Among them {list}.",
   "not_playing": "I don't know that programme. No station I know is playing.",
+  "no_such_day": "There is no {title} from {day}. The nearest one is from {nearest}.",
   "no_latest": "I can't find an episode of {title} to play.",
   "on_speaker": "{station} is playing in {speaker}.",
   "no_speaker": "I don't know of a speaker there.",

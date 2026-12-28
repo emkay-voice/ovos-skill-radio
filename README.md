@@ -14,7 +14,8 @@ This is an alpha.
 - "Play P1", "play KEXP"
 - "Play P1 in the living room" – when there is a speaker
 - "What radio programme is this?", "what comes next on the radio?"
-- "Play the latest episode of Brinkmanns briks" – when a provider has recordings
+- "Play the latest episode of Genstart", "play Genstart from the 23rd of December" – when a provider has recordings. Is there none from
+  that day, it tells which is nearest
 - "Which radio stations do you know?"
 
 On a screen you get the whole guide, with the stations' logos. "Which radio stations do you know?" shows all of yours, and what is on them
@@ -71,7 +72,7 @@ the house reads them instead, and your Emkays borrow its guide through
 ## Privacy
 
 The guide is read a few times a day at most and kept on the device; then the source sees the device's internet address, but
-not what you ask. Only when you ask for the latest episode of something, that is looked up at the source. A station you hear sees the address too.
+not what you ask. Only when you ask for the latest episode of something, or the one from a day, that is looked up at the source. A station you hear sees the address too.
 
 **Logos** are fetched when they are shown, from where they are: the station's own address, the one in the guide with its programmes, or the
 one radio-browser.info has. So that site sees the device's internet address. For a station with no logo of its own or in a guide,

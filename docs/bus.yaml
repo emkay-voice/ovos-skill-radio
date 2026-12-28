@@ -35,6 +35,10 @@ emits:
   ovos.radio.rooms:
     when: the house's speakers or the media player change, and when ovos-media-provider-radio asks – tells it which rooms there are
 listens:
+  ovos.radio.missed:
+    does: '"play Genstart from the 26th of December", and there is none from that day: remembers it until the media player says that it can''t'
+  ovos.utterance.speak:
+    does: 'the media player says that it can''t play something: tells why, when that was a day without the programme. Its old name, speak, too'
   ovos.radio.guide.stations:
     does: 'not in a browser: tells the stations of the providers here, to an Emkay that borrows them. The user''s own stations are not in it'
     group: read

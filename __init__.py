@@ -26,6 +26,7 @@ import threading
 import time
 from pathlib import Path
 
+from ovos_bus_names import add_event_both
 from ovos_broadcast_guide import (after, asked, clock, day_said, key, midnight, named, norm, on_between, on_now, read_xmltv, search,
                                   strip_days, sure, window)
 from ovos_bus_client.message import Message, dig_for_message
@@ -53,6 +54,8 @@ PORTION = 4
 #: the house's programmes are asked for again when they are older than this (seconds)
 HOUSE_STALE = 4 * 3600
 XMLTV, LEND = "xmltv:", "lend:"
+#: seconds from a day without a programme until the media player says that it can't
+MISSED = 30
 #: seconds the catalogue may take to answer
 PATIENCE = 6
 #: seconds before new stations' names are learned, and before the programmes are fetched the first time
@@ -123,6 +126,7 @@ class RadioSkill(Speakers, OVOSSkill):
         self._on_air_name = ""
         self._icons = {}                         # logos from the catalogue: {a station's address: {"logo": its address or "", "at": when}}
         self._page = ("", 0.0)                   # what we have shown last, and when
+        self._missed = None                      # what "ovos.radio.missed" told, and when
         self._local_only = False
         self._timers = {}
         self._taught = {}                        # {intent: the sentences learned}
@@ -142,6 +146,8 @@ class RadioSkill(Speakers, OVOSSkill):
             self.add_event(msg_type, self.handle_local_only)
         self.add_event(BUS + "changed", self.handle_changed)
         self.add_event(BUS + "now", self.handle_now_asked)
+        self.add_event(BUS + "missed", self.handle_missed)
+        add_event_both(self, "speak", self.handle_spoken)
         self.add_event("ovos.peers.changed", lambda m: self._later("house", LEARN, self._ask_house))
         for kind, handler in (("stations", self.handle_house_stations), ("programmes", self.handle_house_programmes),
                               ("stations.response", self.handle_house_told), ("programmes.response", self.handle_house_programmes_told)):
@@ -638,6 +644,18 @@ class RadioSkill(Speakers, OVOSSkill):
             self.bus.emit(play_message(message, p.url, p.title, by, RECORDINGS, MediaType.PODCAST))
         else:
             self._say("no_latest", title=words)
+
+    def handle_missed(self, message):
+        """The media player looks for a programme from a day it wasn't sent. Somebody else may still have it."""
+        self._missed = (message.data, time.monotonic())
+
+    def handle_spoken(self, message):
+        """The media player says that it can't: then it is told why."""
+        if not self._missed or ((message.data or {}).get("meta") or {}).get("dialog") != "cant.play":
+            return
+        (what, when), self._missed = self._missed, None
+        if time.monotonic() - when < MISSED and what.get("session") == SessionManager.get(message).session_id:
+            self._say("no_such_day", title=what["title"], day=what["day"], nearest=what["nearest"])
 
     @intent_handler("list.intent")
     def handle_list(self, message):

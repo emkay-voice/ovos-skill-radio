@@ -15,6 +15,7 @@
   "list": "Kate hauek ezagutzen ditut: {list}.",
   "list_many": "{count} irrati kate ezagutzen ditut. Besteak beste: {list}.",
   "not_playing": "Ez dut irratsaio hori ezagutzen. Ez da nik ezagutzen dudan katerik jotzen ari.",
+  "no_such_day": "Ez dago egun horretako {title} saiorik: {day}. Hurbilena: {nearest}.",
   "no_latest": "Ez dut {title} saioaren atalik aurkitzen jartzeko.",
   "on_speaker": "{station} entzungai: {speaker}.",
   "no_speaker": "Ez dut han bozgorailurik ezagutzen.",

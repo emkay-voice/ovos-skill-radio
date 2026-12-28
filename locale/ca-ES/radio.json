@@ -15,6 +15,7 @@
   "list": "Conec aquestes emissores: {list}.",
   "list_many": "Conec {count} emissores. Entre altres: {list}.",
   "not_playing": "No conec aquest programa. No sona cap emissora que conegui.",
+  "no_such_day": "No hi ha {title} amb data {day}. El programa més proper és amb data {nearest}.",
   "no_latest": "No trobo cap episodi de {title} per reproduir.",
   "on_speaker": "{station} sona a {speaker}.",
   "no_speaker": "No conec cap altaveu allà.",

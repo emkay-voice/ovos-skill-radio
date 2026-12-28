@@ -15,6 +15,7 @@
   "list": "Coñezo estas emisoras: {list}.",
   "list_many": "Coñezo {count} emisoras. Entre outras, {list}.",
   "not_playing": "Non coñezo ese programa. Non soa ningunha emisora que eu coñeza.",
+  "no_such_day": "Non hai {title} do {day}. O programa máis próximo é do {nearest}.",
   "no_latest": "Non atopo ningún episodio de {title} para reproducir.",
   "on_speaker": "{station} soa en {speaker}.",
   "no_speaker": "Non coñezo ningún altofalante alí.",

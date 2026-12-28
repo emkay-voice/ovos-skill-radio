@@ -15,6 +15,7 @@
   "list": "Conozco estas emisoras: {list}.",
   "list_many": "Conozco {count} emisoras. Entre otras, {list}.",
   "not_playing": "No conozco ese programa. No suena ninguna emisora que yo conozca.",
+  "no_such_day": "No hay {title} del {day}. El programa más cercano es del {nearest}.",
   "no_latest": "No encuentro ningún episodio de {title} para reproducir.",
   "on_speaker": "{station} suena en {speaker}.",
   "no_speaker": "No conozco ningún altavoz allí.",
