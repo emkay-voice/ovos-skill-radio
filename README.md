@@ -66,6 +66,45 @@ A station of your own with the same name as one in a guide, "P1" or "DR P1", get
 programmes to the stations you add from its country: a station found at Radio Browser says where it is from, so P1 is never taken for
 another country's P1.
 
+## Without the control panel
+
+The settings are in `~/.config/mycroft/skills/ovos-skill-radio.emkay-voice/settings.json`:
+
+| Setting | Default | What it does |
+|---|---|---|
+| `own` | `[]` | Your own stations: `{"id": …, "name": …, "url": …}`. `id` is a short name of your own, different for each, `name` is what you say, and `url` is the stream's address. Add `"country": "GB"` when the station is from another country than your device |
+| `xmltv` | `""` | The address of your own radio guide (XMLTV), starting with `https://` |
+| `shown` | `{}` | Which of the providers' stations are among yours, where you want something else than the start: `{"dr/p4kbh": true}`, with the provider's name and the station's |
+| `off` | `[]` | Providers that are turned off, by name |
+| `accepted` | `[]` | Providers with terms that you have read and accept, by name. They are off until they stand here |
+| `providers` | `{}` | Each provider's own settings, by its name. None of ours has any |
+
+For example, a station of your own:
+
+```json
+{
+  "own": [
+    {
+      "id": "garden-radio",
+      "name": "Garden Radio",
+      "url": "https://radio.example.org/garden.mp3"
+    }
+  ]
+}
+```
+
+OpenVoiceOS makes the file the first time the skill runs: add your line inside its `{ }` and keep the rest. Restart OpenVoiceOS afterwards.
+
+**Providers.** All of ours have something to accept first, so how to turn one on stands in its own README, next to the terms:
+[dr](https://github.com/emkay-voice/ovos-radio-provider-dr#without-the-control-panel),
+[freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview#without-the-control-panel),
+[rnz](https://github.com/emkay-voice/ovos-radio-provider-rnz#without-the-control-panel),
+[ebc](https://github.com/emkay-voice/ovos-radio-provider-ebc#without-the-control-panel),
+[camara](https://github.com/emkay-voice/ovos-radio-provider-camara#without-the-control-panel),
+[fro](https://github.com/emkay-voice/ovos-radio-provider-fro#without-the-control-panel) and
+[kexp](https://github.com/emkay-voice/ovos-radio-provider-kexp#without-the-control-panel). One without terms is on when it is
+installed: write its name in `off` to turn it off.
+
 ## How it is played
 
 Everything goes through OpenVoiceOS' media player (OCP): "play P1", the buttons on the screen, and recordings. So "pause",
