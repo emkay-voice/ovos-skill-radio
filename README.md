@@ -11,7 +11,8 @@ This is an alpha.
 - "What is on the radio?", "what is on the radio tonight?"
 - "What is on P1?", "what is on P1 tomorrow?", "what is on P1 at 20?"
 - "When is Brinkmanns briks on the radio?" – or just "when is Brinkmanns briks?"
-- "Play P1"
+- "Play P1", "play KEXP"
+- "Play P1 in the living room" – when there is a speaker
 - "What radio programme is this?", "what comes next on the radio?"
 - "Play the latest episode of Brinkmanns briks" – when a provider has recordings
 - "Which radio stations do you know?"
@@ -108,12 +109,28 @@ installed: write its name in `off` to turn it off.
 ## How it is played
 
 Everything goes through OpenVoiceOS' media player (OCP): "play P1", the buttons on the screen, and recordings. So "pause",
-"stop" and the volume are the same as for music, and My radio remembers the station. The skill never plays anything itself.
+"stop" and the volume are the same as for music, and My radio (0.1.2 or newer) remembers the station. The skill never plays anything itself.
+
+Every station of a provider that is on, and every one of your own, can be played by its name, also those that are not among yours in the
+control panel. Any other station is the catalogues' to find, when you have one of them. Say the name in full: "play BBC Radio 4", not "play
+BBC 4".
 
 The skill is an ordinary skill. The package has two small media providers beside it (`media.py`, entry points
-`opm.media.provider`), that OCP asks: `radio` finds a station by its name, and `radio-recordings` "the latest episode of …". A
-station that pyradios or another catalogue finds too is there once. To turn one off, write
-`"media_providers": {"radio": {"enabled": false}}` in `mycroft.conf`.
+`opm.media.provider`), that OCP asks: `radio` finds a station by its name, and `radio-recordings` "the latest episode of …". They are on
+when the skill is installed. A station that pyradios or another catalogue finds too is there once.
+
+To keep the guide but not let the skill find stations for "play …", write this in `~/.config/mycroft/mycroft.conf` and restart OpenVoiceOS
+(`radio-recordings` is turned off the same way):
+
+```json
+{
+  "media_providers": {
+    "radio": {
+      "enabled": false
+    }
+  }
+}
+```
 
 ## In another room
 
@@ -122,8 +139,8 @@ station that pyradios or another catalogue finds too is there once. To turn one 
 fetches the station's own address itself. "Stop", "pause" and "what radio programme is this?" are about that station, as when it plays here.
 If the speaker says yes and is silent all the same, you are told after ten seconds.
 
-"Pause" needs a player that knows rooms: [ovos-media-provider-peer](https://github.com/emkay-voice/ovos-media-provider-peer)'s `house-room`,
-which every Emkay has. With another player "stop" works, and "pause" doesn't.
+"Pause" needs a player that knows rooms: [ovos-media-provider-peer](https://github.com/emkay-voice/ovos-media-provider-peer)'s `house-room`
+(0.2.0 or newer), which Emkay has. With another player "stop" works, and "pause" doesn't. The same goes for an Emkay that thinks in the house.
 
 Without a room it plays where you talk from. Do you talk to something with no player of its own, such as the house itself or a voice device of
 Home Assistant's, it plays on the speaker in the room that device stands in
@@ -145,7 +162,7 @@ the house reads them instead, and your Emkays borrow its guide through
 ## Privacy
 
 The guide is read a few times a day at most and kept on the device; then the source sees the device's internet address, but
-not what you ask. A station you hear sees the address too. A search at radio-browser.info sends the name you typed. When Emkay
+not what you ask. Only when you ask for the latest episode of something, that is looked up at the source. A station you hear sees the address too. A search at radio-browser.info sends the name you typed. When Emkay
 keeps to the device ("local only"), nothing is read or played.
 
 ## Languages

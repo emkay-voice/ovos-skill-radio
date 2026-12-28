@@ -46,6 +46,8 @@ class VillageProvider(RadioProvider):
   [ovos-radio-provider-freeview](https://github.com/emkay-voice/ovos-radio-provider-freeview) does it.
 - **`steady = True`** when the source changes once or twice a day: then it is asked once a day.
 - **`latest()`** is for sources whose recordings may be played by others, for instance a podcast feed.
+- **"Play …" is not your business.** The skill's own media providers ([media.py](https://github.com/emkay-voice/ovos-skill-radio/blob/main/media.py))
+  give your stations and recordings to OpenVoiceOS' media player, found by `name` and `says`. A provider needs to know nothing of OCP or mediavocab.
 - **In a browser** a source must allow other pages to read it (CORS), and a stream must be https. When the programmes
   can't be read there, set `browser = False`: they are then not tried, and the skill in the house lends them.
 
