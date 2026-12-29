@@ -34,6 +34,10 @@ emits:
     when: the skill starts – asks whether the device keeps to itself
   ovos.radio.rooms:
     when: the house's speakers or the media player change, and when ovos-media-provider-radio asks – tells it which rooms there are
+  mycroft.audio.service.stop:
+    when: a station for a room was given to the audio service, as OCP knows no player where one talks from – it is told to leave it
+    data:
+      by: this skill, so it knows its own
 listens:
   ovos.radio.missed:
     does: '"play Genstart from the 26th of December", and there is none from that day: remembers it until the media player says that it can''t'
@@ -55,8 +59,34 @@ listens:
     does: 'OCP has found no player where one talks from: a station of ours goes to a speaker, when there is no audio service here either'
   ovos.common_play.play:
     does: notices which station the media player plays, for "what radio programme is this?", and takes over a station for a room from a player that doesn't know rooms
+  ovos.audio.service.play:
+    does: the same, under its new name
   mycroft.audio.service.stop:
-    does: 'there is no player where one talks from: stops the speaker. The same for pause and resume'
+    does: 'there is no player where one talks from: stops the station on the speaker'
+  ovos.audio.service.stop:
+    does: the same, under its new name
+  mycroft.audio.service.pause:
+    does: 'the same: pauses it'
+  ovos.audio.service.pause:
+    does: the same, under its new name
+  mycroft.audio.service.resume:
+    does: 'the same: goes on'
+  ovos.audio.service.resume:
+    does: the same, under its new name
+  ovos.common_play.stop:
+    does: the media player stops – the station isn't on any more
+  mycroft.stop:
+    does: the same, when everything is told to stop
+  ovos.local_only.changed:
+    does: asks the net for nothing and plays no station while the device keeps to itself
+    data:
+      enabled: true or false
+  ovos.local_only.status.response:
+    does: the same, as the answer when the skill starts
+    data:
+      enabled: true or false
+  ovos.peers.changed:
+    does: 'in a browser: asks the house for its stations'
   ovos.radio.changed:
     does: 'ovos-media-provider-radio has other stations than before: learns their names, and asks for their programmes'
   ovos.radio.rooms.get:
